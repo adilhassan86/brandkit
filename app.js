@@ -102,7 +102,53 @@
       return '<div class="canvas-layer layer-'+k+' geometry-'+l.geometry+'" data-layer-name="'+k+'" aria-label="'+esc(labels[k])+' layer" style="'+style+'">'+parts[k]()+'</div>';
     }).join('')+'</div>';
   }
-  const contentFns={cover,story,logo:logoSystem,palette,type:typography,visual:graphics,usage,voice,divider:statement,statement,construction,lockup,variants,minimum,typeSpec,hierarchy,pairings,image,split,gallery,campaign,custom,canvas,closing};
+  const isMock=type=>Object.hasOwn(A.mockups,type);
+  const scenes={
+    badge:['wear',3,'Staff access','Employee name','Role / department','Portrait'],
+    phone:['goods',0,'Digital identity','App name','','App icon'],
+    tee:['wear',0,'Team apparel','','','Chest artwork'],
+    hoodie:['wear',1,'Team apparel','','','Chest artwork'],
+    wall:['wear',2,'Outdoor campaign','Poster headline','Poster footer','Poster artwork'],
+    tote:['goods',1,'Merchandise','','','Bag artwork'],
+    cup:['goods',2,'Packaging','','','Cup artwork'],
+    card:['goods',3,'Stationery','Name','Contact details','Card artwork']
+  };
+  function mockScene(p){
+    const t=p.type,[group,pos]=scenes[t],a=p.image1;
+    const asset=a?'<img class="ap-art" alt="'+esc(a.name)+'" src="'+esc(a.data)+'">':'';
+    const person=pageText('printName',state.designer||state.name);
+    const name=pageText('printName',state.name);
+    const details=pageText('printDetail',state.contact);
+    const initial=esc(Array.from((state.name||'A').trim())[0]||'A');
+    const artLogo=logo(p.logoChoice);
+    const graphic=artLogo.startsWith('<img')?artLogo:'<strong class="ap-word">'+(t==='phone'?initial:brand())+'</strong>';
+    const mark='<div class="ap-mark">'+graphic+'</div>';
+    let content;
+    if(t==='badge'){
+      content='<div class="ap-id">'+mark+'<div class="ap-photo">'+(asset||initial)+'</div><b>'+person+'</b><small>'+pageText('printDetail',state.industry)+'</small><div class="ap-strip">'+brand()+'</div></div>';
+    }else if(t==='wall'){
+      content='<div class="ap-poster">'+(asset||mark+'<b>'+pageText('printName',state.headline||state.tagline)+'</b><div class="ap-orbit"></div><small>'+details+'</small>')+'</div>';
+    }else if(t==='card'){
+      content='<div class="ap-card">'+(asset||mark+'<div><b>'+person+'</b><small>'+details+'</small></div><i></i>')+'</div>';
+    }else if(t==='phone'){
+      content='<div class="ap-mobile"><div class="ap-clock">9:41</div><div class="ap-icon">'+(asset||mark)+'</div><b>'+name+'</b><div class="ap-dock"><i></i><i></i><i></i><i></i></div></div>';
+    }else{
+      const auto=t==='hoodie'?(a||state.reverseLogo&&p.logoChoice==='reverse'?'original':'white'):a||artLogo.startsWith('<img')?'original':'primary';
+      const tone=p.printTone==='auto'?auto:p.printTone;
+      const ink=resolveColor(tone,'#000000',state.colors[2]);
+      const src=asset||graphic;
+      const url=a?.data||({reverse:state.reverseLogo,mark:state.markLogo,mono:state.monoLogo}[p.logoChoice]||state.primaryLogo)?.data;
+      const print=tone!=='original'&&url?'<div class="ap-mask" style="mask-image:url(&quot;'+esc(url)+'&quot;)"></div>':src;
+      content='<div class="ap-print" style="--dx:'+p.printX+'%;--dy:'+p.printY+'%;--zoom:'+p.printSize/100+';color:'+ink+'">'+print+'</div>';
+    }
+    return '<div class="ap-scene scene-'+group+' pos-'+pos+' ap-'+t+'" style="--fit:'+p.imageFit+';--pos:'+p.imagePosition+'">'+content+'</div>';
+  }
+  function mockup(){
+    const p=spec(),only=p.layout==='full';
+    const info='<div class="ap-info"><span>'+esc(scenes[p.type][2])+'</span><h2>'+pageHeading(A.mockups[p.type])+'</h2><p>'+pageCopy(state.tagline)+'</p><div class="ap-chips"><i></i><i></i><i></i></div></div>';
+    return '<div class="ap-layout ap-'+p.layout+'" style="--scene-width:'+p.imageWidth+'%">'+(only?'':info)+'<div class="ap-window">'+mockScene(p)+'</div></div>';
+  }
+  const contentFns={...Object.fromEntries(Object.keys(A.mockups).map(k=>[k,mockup])),cover,story,logo:logoSystem,palette,type:typography,visual:graphics,usage,voice,divider:statement,statement,construction,lockup,variants,minimum,typeSpec,hierarchy,pairings,image,split,gallery,campaign,custom,canvas,closing};
   function render(mode='screen'){
     const doc=$('document'), st=state.settings, f=A.formats[st.format];
     doc.style.setProperty('--view-ratio',f.w/f.h);
@@ -136,7 +182,7 @@
     $('now-viewing').textContent=overview?'All pages':state.pages[current].label;
     scrub.setAttribute('aria-valuetext',(current+1)+' · '+state.pages[current].label);
     $('document-meta').textContent=A.formats[state.settings.format].label+' · '+state.pages.length+' pages';
-    $('prev').disabled=current===0;$('next').disabled=current===state.pages.length-1;
+    $('mock-button').disabled=state.pages.length>=A.limits.pages;$('prev').disabled=current===0;$('next').disabled=current===state.pages.length-1;
     $('move-left').disabled=current===0;$('move-right').disabled=current===state.pages.length-1;$('delete-page').disabled=state.pages.length===1;$('add-page').disabled=state.pages.length>=A.limits.pages;$('duplicate-page').disabled=$('add-page').disabled;
     $('grid-view').setAttribute('aria-pressed',String(overview));$('grid-view').textContent=overview?'Single page':'Overview';$('top-overview').textContent=overview?'Single page':'Overview';$('top-overview').setAttribute('aria-pressed',String(overview));
   }
@@ -284,17 +330,33 @@
   function syncPage(){
     const p=state.pages[current];document.querySelectorAll('[data-page-field]').forEach(el=>{el.value=p[el.dataset.pageField];const out=$('page-'+el.dataset.pageField+'-value');if(out)out.value=el.value;});
     $('selected-page-meta').textContent='Page '+(current+1)+' of '+state.pages.length+' · '+A.templates[p.type];$('template-hint').textContent=hints[p.type]||'Choose another template for dedicated image layouts, logo specimens and more.';
+    const mock=isMock(p.type),textile=mock&&!scenes[p.type][3];
+    $('mock-controls').hidden=!mock;
+    $('placement').hidden=!textile;
+    $('mock-text').hidden=!mock||textile;
+    $('page-assets').hidden=mock;
+    if(mock){
+      const [,,,name,detail]=scenes[p.type];
+      $('print-name-label').textContent=name;
+      $('print-detail-label').textContent=detail;
+      $('detail-label').hidden=!detail;
+      $('mock-text').hidden=textile||!!p.image1&&['wall','card'].includes(p.type);
+      $('mock-help').textContent=p.type==='badge'?'Add a portrait or keep the brand initial.':textile?'The brand logo is linked. Upload a graphic to replace it on this page. Use transparent artwork for single-color printing.':'Upload finished artwork to replace the automatic design on this page.';
+      $('template-hint').textContent='Select a logo variant or use Full bleed to show just the scene.';
+    }
+    for(const key of ['typeChoice','motif','align'])document.querySelector('[data-page-field="'+key+'"]').closest('label').hidden=mock;
     renderPageAssets();syncLayer();
   }
   function renderPageAssets(){
-    const p=state.pages[current], count=p.type==='gallery'?3:['construction','image','split','campaign','custom','canvas'].includes(p.type)?1:0;
-    $('page-assets').replaceChildren();
+    const p=state.pages[current], count=isMock(p.type)?1:p.type==='gallery'?3:['construction','image','split','campaign','custom','canvas'].includes(p.type)?1:0;
+    $('page-assets').replaceChildren();$('mock-assets').replaceChildren();
     for(let i=1;i<=count;i++){
       const key='image'+i,a=p[key],row=document.createElement('div');row.className='asset-row';
       row.innerHTML='<div class="asset-preview">'+(a?'<img src="'+esc(a.data)+'" alt="">':'Image '+i)+'</div><div class="asset-info"><b>Artwork '+i+'</b><small>'+esc(a?.name||'SVG, PNG, JPG or WebP')+'</small><button type="button" class="text-button">Upload</button> '+(a?'<button type="button" class="text-button muted">Remove</button>':'')+'</div><input type="file" accept=".svg,.png,.jpg,.jpeg,.webp" hidden>';
       const upload=row.querySelector('input');row.querySelector('button').onclick=()=>upload.click();upload.onchange=async()=>{const file=upload.files[0];if(!file)return;try{const asset=await assetFromFile(file,'logo');if(!state.pages.includes(p))return;flush();p[key]=asset;if(p.type==='canvas')p.layers.photo.visible=true;syncPage();render();record();status('Page artwork added.');}catch(e){status(e.message,true);}};
       if(a)row.querySelectorAll('button')[1].onclick=()=>{flush();p[key]=null;syncPage();render();record();};
-      $('page-assets').append(row);
+      if(isMock(p.type))row.querySelector('b').textContent=scenes[p.type][5];
+      $(isMock(p.type)?'mock-assets':'page-assets').append(row);
     }
   }
   function initExtras(){
@@ -327,28 +389,58 @@
     const stop=e=>{const d=dragLayer;if(!d||e.pointerId!==d.pointer)return;dragLayer=null;if(doc.hasPointerCapture(e.pointerId))doc.releasePointerCapture(e.pointerId);if(d.moved){record();render();status('Layer positioned.');}};
     doc.addEventListener('pointerup',stop);doc.addEventListener('pointercancel',stop);
   }
-  function templatePreviews(){
-    const lib=$('template-library'),saved=state;
-    try{state=A.fresh();lib.style.cssText=$('document').style.cssText;lib.style.setProperty('--head-font','"Druk Wide Medium", Inter, sans-serif');lib.style.setProperty('--body-font','Inter, sans-serif');['primary','secondary','ink','paper','accent'].forEach((n,i)=>{lib.style.setProperty('--'+n,state.colors[i]);lib.style.setProperty('--on-'+n,B.ink(state.colors[i]));});[...lib.querySelectorAll('.template-card')].forEach(b=>{const preview=b.querySelector('.template-preview');if(preview)preview.innerHTML='<div class="sheet-frame">'+page(1,A.newPage(b.dataset.type))+'</div>';});}finally{state=saved;renderingPage=null;}
+  function openLibrary(mock){
+    const lib=$('template-library');
+    lib.style.cssText=$('document').style.cssText;
+    $('show-mockups').setAttribute('aria-pressed',String(mock));
+    $('show-pages').setAttribute('aria-pressed',String(!mock));
+    $('insert-set').hidden=!mock;
+    $('insert-set').disabled=state.pages.length+8>A.limits.pages;
+    $('library-note').textContent=mock?($('insert-set').disabled?'Adding all scenes requires eight available pages.':'Choose a scene to add after this page. Customize its artwork in Page.'):'Choose a layout to add after this page.';
+    try{
+      for(const b of lib.querySelectorAll('.template-card')){
+        const t=b.dataset.type;
+        b.hidden=isMock(t)!==mock;
+        if(b.hidden)continue;
+        const p=A.newPage(t);
+        renderingPage=p;
+        b.querySelector('.template-preview').innerHTML=mock?mockScene(p):'<div class="sheet-frame">'+page(1,p)+'</div>';
+      }
+    }finally{renderingPage=null;}
+    if(!$('add-dialog').open)$('add-dialog').showModal();
+    $('add-dialog').scrollTop=0;
+  }
+  function insertPages(types){
+    if(state.pages.length+types.length>A.limits.pages)return;
+    flush();
+    const chapter=state.pages[current].chapter;
+    state.pages.splice(current+1,0,...types.map(t=>A.newPage(t,isMock(t)?'Applications':chapter)));
+    current++;$('add-dialog').close();changePageList();setPanel('page-settings');
+    document.querySelector('.editor-scroll').scrollTop=0;
+    status(types.length===1?'Page added.':'Added eight mockup pages.');
   }
   function initStudio(){
     $('variant-assets').innerHTML=[['markLogo','mark','Logo symbol'],['monoLogo','mono','Monochrome logo']].map(([key,id,label])=>'<div class="asset-row"><div class="asset-preview" id="'+id+'-logo-preview"></div><div class="asset-info"><b>'+label+'</b><small id="'+id+'-logo-name"></small><button class="text-button" type="button" data-upload="'+key+'">Upload</button> <button class="text-button muted" type="button" data-remove="'+key+'" hidden>Remove</button></div></div><input hidden type="file" id="'+key+'" data-asset="'+key+'" accept=".svg,.png,.jpg,.jpeg,.webp">').join('');
     $('format').innerHTML=Object.entries(A.formats).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('');
     $('page-template').innerHTML=Object.entries(A.templates).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
     document.querySelectorAll('.color-choice').forEach(el=>{el.innerHTML=['auto','primary','secondary','ink','paper','accent','white','black','custom'].map(k=>'<option value="'+k+'">'+(k==='auto'?'Automatic':k.charAt(0).toUpperCase()+k.slice(1))+'</option>').join('');});
-    for(const [k,v] of Object.entries(A.templates)){const button=document.createElement('button');button.className='template-card';button.dataset.type=k;button.innerHTML='<span class="template-preview" aria-hidden="true"><span class="template-icon template-'+k+'"><i></i><i></i><i></i></span></span><span>'+esc(v)+'</span>';button.onclick=()=>{flush();if(state.pages.length>=A.limits.pages)return;state.pages.splice(current+1,0,A.newPage(k,state.pages[current].chapter));current++;$('add-dialog').close();changePageList();setPanel('page-settings');status('Page added.');};$('template-library').append(button);}
+    for(const [k,v] of Object.entries(A.templates)){const button=document.createElement('button');button.className='template-card';button.dataset.type=k;button.innerHTML='<span class="template-preview" aria-hidden="true"><span class="template-icon template-'+k+'"><i></i><i></i><i></i></span></span><span>'+esc(v)+'</span>';button.onclick=()=>insertPages([k]);$('template-library').append(button);}
     document.querySelectorAll('[data-setting]').forEach(el=>{el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='number'?'change':'input',()=>{const key=el.dataset.setting,old=state.settings[key];let value=el.type==='checkbox'?el.checked:typeof old==='number'?Number(el.value):el.value;if(typeof old==='number'&&(!Number.isFinite(value)||el.value===''))return;if(typeof old==='number'&&el.hasAttribute('min')&&el.hasAttribute('max'))value=Math.max(Number(el.min),Math.min(Number(el.max),value));state.settings[key]=value;const out=$(key+'-value');if(out)out.value=value;render();edit();});});
     $('chapters').addEventListener('change',()=>{state.chapters=[...new Set($('chapters').value.split(',').map(x=>x.trim().slice(0,30)).filter(Boolean))].slice(0,12);syncDesign();render();edit();});
-    document.querySelectorAll('[data-page-field]').forEach(el=>{el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const p=state.pages[current],k=el.dataset.pageField;let val=typeof p[k]==='number'?Number(el.value):el.value;if(k==='label'&&val==='')val=A.templates[p.type];p[k]=val;const out=$('page-'+k+'-value');if(out)out.value=val;if(k==='customBg'){p.background='custom';document.querySelector('[data-page-field="background"]').value='custom';}if(k==='customFg'){p.foreground='custom';document.querySelector('[data-page-field="foreground"]').value='custom';}if(k==='type'){p.label=A.templates[val];syncPage();}if(['type','label','chapter'].includes(k))initPageList();render();edit();});});
+    document.querySelectorAll('[data-page-field]').forEach(el=>{el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const p=state.pages[current],k=el.dataset.pageField;let val=typeof p[k]==='number'?Number(el.value):el.value;if(k==='label'&&val==='')val=A.templates[p.type];p[k]=val;const out=$('page-'+k+'-value');if(out)out.value=val;if(k==='customBg'){p.background='custom';document.querySelector('[data-page-field="background"]').value='custom';}if(k==='customFg'){p.foreground='custom';document.querySelector('[data-page-field="foreground"]').value='custom';}if(k==='type'){p.label=A.templates[val];if(isMock(val)){const preset=A.newPage(val);p.imageWidth=preset.imageWidth;p.logoChoice=preset.logoChoice;}syncPage();}if(['type','label','chapter'].includes(k))initPageList();render();edit();});});
     $('new-book').onclick=()=>$('new-dialog').showModal();$('close-new').onclick=()=>$('new-dialog').close();document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>{if(!confirm('Start a new book? You can undo this or restore a saved project.'))return;flush();state=A.book(b.dataset.book);current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();$('new-dialog').close();setPanel('identity');status('New brand book created.');});
-    $('add-page').onclick=()=>{templatePreviews();$('add-dialog').showModal();};$('close-add').onclick=()=>$('add-dialog').close();
+    $('add-page').onclick=$('show-pages').onclick=()=>openLibrary(false);
+    $('mock-button').onclick=$('show-mockups').onclick=()=>openLibrary(true);
+    $('insert-set').onclick=()=>insertPages(Object.keys(A.mockups));
+    $('reset-print').onclick=()=>{flush();Object.assign(spec(),{printX:0,printY:0,printSize:100,printTone:'auto'});syncPage();render();record();};
+    $('close-add').onclick=()=>$('add-dialog').close();
     $('edit-page').onclick=()=>{setPanel('page-settings');syncPage();};
     $('duplicate-page').onclick=()=>{flush();if(state.pages.length>=A.limits.pages)return;const copy=structuredClone(state.pages[current]);copy.label=(copy.label+' copy').slice(0,48);state.pages.splice(++current,0,copy);changePageList();};
     $('delete-page').onclick=()=>{if(state.pages.length===1||!confirm('Delete '+state.pages[current].label+'? You can undo this.'))return;flush();state.pages.splice(current,1);current=Math.max(0,current-1);changePageList();};
     $('move-left').onclick=()=>movePage(current,current-1);$('move-right').onclick=()=>movePage(current,current+1);
     $('grid-view').onclick=$('top-overview').onclick=()=>{overview=!overview;render();};
     $('document').onclick=e=>{if(overview){const frame=e.target.closest('.sheet-frame');if(frame)navigate(Number(frame.dataset.index));}};
-    $('reset-page').onclick=()=>{flush();const p=state.pages[current],defaults=A.newPage(p.type,p.chapter);for(const k of ['background','foreground','customBg','customFg','align','layout','margin','headingScale','bodyScale','logoScale','motif','header','footer','imageFit','imagePosition','imageWidth','logoChoice','typeChoice'])p[k]=defaults[k];syncPage();render();record();};
+    $('reset-page').onclick=()=>{flush();const p=state.pages[current],defaults=A.newPage(p.type,p.chapter);for(const k of ['background','foreground','customBg','customFg','align','layout','margin','headingScale','bodyScale','logoScale','motif','header','footer','imageFit','imagePosition','imageWidth','logoChoice','typeChoice','printSize','printX','printY','printTone'])p[k]=defaults[k];syncPage();render();record();};
     $('add-color').onclick=()=>{flush();if(state.extras.length>=A.limits.extraColors)return;state.extras.push({name:'Color '+(state.extras.length+1),hex:'#808080'});initExtras();render();record();};
     $('undo').onclick=undo;$('redo').onclick=redo;
     $('print').onclick=()=>$('export-dialog').showModal();$('close-export').onclick=()=>$('export-dialog').close();$('pdf-export').onclick=printProject;$('html-export').onclick=exportHtml;

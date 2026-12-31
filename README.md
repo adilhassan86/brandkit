@@ -6,7 +6,7 @@ BrandKit is a free, open-source brand-book editor for designers and small teams.
 
 ## Studio v2
 
-- Create a blank document, an 8-page essentials kit, or a 24-page complete book. Add up to 64 pages from 24 editorial templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
+- Create a blank document, an 8-page essentials kit, an 8-page mockup presentation, or a 32-page complete book. Add up to 64 pages from 32 templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
 - Add, duplicate, reorder by dragging or buttons, delete, and preview pages in an overview. Undo and redo recent changes.
 - Use 16:9, 4:3, A4 landscape, or square formats. Set global margins, header/footer visibility, chapter navigation, type scale, weight, letter spacing, line height, logo scale and sizing guidance.
 - Override a page's headline, copy, caption, background/text color, type and logo scale, margin, alignment, header/footer and motif. The custom canvas provides draggable headline, body, logo, image, shape and caption layers with precise position, size, rotation, opacity, color and stacking controls. Image templates support local artwork, cover/contain, placement, width and split/full-bleed layouts.
@@ -47,3 +47,11 @@ Open [/tests/](https://adilhassan86.github.io/brandkit/tests/) in a browser. Reg
 Read [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md). Contributions through issues and focused pull requests are welcome.
 
 MIT — [LICENSE](LICENSE).
+
+### Mockup presentations
+
+Use **Mockups** in the Pages toolbar to insert one scene or all eight after the current page. **New book → Mockup presentation** creates a standalone set. The Complete book also includes the scenes in Applications.
+
+- ID card, iPhone app icon, business card and wall poster use editable brand details or uploaded artwork. The ID upload is a portrait. Other uploads replace the generated design.
+- T-shirt, hoodie, canvas tote and coffee cup support print size, position and single-color masks. Use transparent logos and keep the print within the product.
+- These are 2D overlays on AI-generated, 768 × 512 px scene backgrounds. They illustrate placement, not production color, garment fit or fabric deformation. Each scene uses one quadrant of an embedded WebP sheet so standalone HTML needs no external image server.

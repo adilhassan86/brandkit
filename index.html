@@ -7,17 +7,20 @@
 <meta name="description" content="Create polished, editable brand guidelines locally in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>BrandKit — Brand Guidelines Generator</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.3.2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.4.0">
 <link rel="stylesheet" href="fonts/inter-400.woff.css">
 <link rel="stylesheet" href="fonts/inter-600.woff.css">
 <link rel="stylesheet" href="fonts/inter-700.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-500.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-700.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-900.woff.css">
-<link rel="stylesheet" href="styles.css?v=2.3.2">
-<script defer src="core.js?v=2.3.2"></script>
-<script defer src="studio.js?v=2.3.2"></script>
-<script defer src="app.js?v=2.3.2"></script>
+<link rel="stylesheet" href="styles.css?v=2.4.0">
+<link rel="stylesheet" href="scenes/wear.css">
+<link rel="stylesheet" href="scenes/goods.css">
+<link rel="stylesheet" href="mockups.css?v=2.4.0">
+<script defer src="core.js?v=2.4.0"></script>
+<script defer src="studio.js?v=2.4.0"></script>
+<script defer src="app.js?v=2.4.0"></script>
 </head>
 <body>
 <header class="topbar">
@@ -106,6 +109,18 @@
         <div class="page-inspector-heading"><div><h2>Selected page</h2><p id="selected-page-meta" class="hint"></p></div><button class="text-button" id="reset-page">Reset style</button></div>
         <label>Page name<input data-page-field="label" maxlength="48"></label>
         <div class="field-grid"><label>Template<select id="page-template" data-page-field="type"></select></label><label>Chapter<input data-page-field="chapter" list="chapter-list" maxlength="30"></label></div><datalist id="chapter-list"></datalist>
+        <div id="mock-controls" hidden>
+          <h2>Mockup artwork</h2>
+          <p id="mock-help" class="hint"></p><div id="mock-assets"></div>
+          <div id="mock-text"><label><span id="print-name-label">Name</span><input data-page-field="printName" maxlength="40"></label>
+          <label id="detail-label"><span id="print-detail-label">Job title</span><input data-page-field="printDetail" maxlength="60"></label></div>
+          <div id="placement">
+            <label>Print color<select data-page-field="printTone"><option value="auto">Automatic</option><option value="original">Original artwork</option><option value="white">White</option><option value="black">Black</option><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label>
+            <label>Print size (%) <output id="page-printSize-value"></output><input type="range" min="30" max="170" data-page-field="printSize"></label>
+            <div class="field-grid"><label>Horizontal <output id="page-printX-value"></output><input type="range" min="-15" max="15" step=".5" data-page-field="printX"></label><label>Vertical <output id="page-printY-value"></output><input type="range" min="-15" max="15" step=".5" data-page-field="printY"></label></div>
+            <button type="button" class="text-button" id="reset-print">Center &amp; reset print</button>
+          </div>
+        </div>
         <label>Custom headline<input data-page-field="heading" maxlength="130" placeholder="Use template default"></label>
         <label>Page copy<textarea data-page-field="body" rows="4" maxlength="700" placeholder="Use template default"></textarea></label>
         <label>Caption / note<textarea data-page-field="caption" rows="2" maxlength="180"></textarea></label>
@@ -144,12 +159,12 @@
     <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button class="btn secondary small" id="top-overview" aria-pressed="false">Overview</button><button id="focus-view" class="btn secondary small" title="Focus view (F)" aria-pressed="false">Focus</button><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
     <p id="overflow-warning" class="overflow-warning" hidden>Content may exceed the page. Reduce text scale, margins, or copy before exporting.</p><div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
     <div class="timeline"><span id="now-viewing"></span><input type="range" min="1" id="scrub" aria-label="Go to page"></div>
-    <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
+    <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="mock-button" class="btn secondary small">Mockups</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
     <div class="preview-footer"><span>Print-ready layout · editable project file</span><a href="https://github.com/adilhassan86/brandkit" target="_blank" rel="noopener noreferrer">Open-source project ↗</a></div>
   </section>
 </main>
-<dialog id="new-dialog"><div class="dialog-heading"><div><p class="kicker">START A DOCUMENT</p><h2>New brand book</h2></div><button class="square" id="close-new" aria-label="Close">×</button></div><p class="hint">Choose the starting structure. Your current project can be saved first, or restored with Undo.</p><div class="book-options"><button class="btn secondary" data-book="blank"><b>Blank canvas</b><span>1 page · Build your own book</span></button><button class="btn secondary" data-book="quick"><b>Essential identity</b><span>8 pages · Core guidelines</span></button><button class="btn secondary" data-book="complete"><b>Complete brand book</b><span>24 pages · Strategy, identity, type, applications &amp; campaigns</span></button></div></dialog>
-<dialog id="add-dialog"><div class="dialog-heading"><div><p class="kicker">PAGE LIBRARY</p><h2>Add a page</h2></div><button class="square" id="close-add" aria-label="Close">×</button></div><p class="hint">Choose a layout, then style and populate it in the Page inspector.</p><div id="template-library"></div></dialog>
+<dialog id="new-dialog"><div class="dialog-heading"><div><p class="kicker">START A DOCUMENT</p><h2>New brand book</h2></div><button class="square" id="close-new" aria-label="Close">×</button></div><p class="hint">Choose the starting structure. Your current project can be saved first, or restored with Undo.</p><div class="book-options"><button class="btn secondary" data-book="blank"><b>Blank canvas</b><span>1 page · Build your own book</span></button><button class="btn secondary" data-book="quick"><b>Essential identity</b><span>8 pages · Core guidelines</span></button><button class="btn secondary" data-book="mockups"><b>Mockup presentation</b><span>8 branded product scenes</span></button><button class="btn secondary" data-book="complete"><b>Complete brand book</b><span>32 pages · Guidelines, mockups &amp; campaigns</span></button></div></dialog>
+<dialog id="add-dialog"><div class="dialog-heading"><div><p class="kicker">PAGE LIBRARY</p><h2>Add a page</h2></div><button class="square" id="close-add" aria-label="Close">×</button></div><div class="library-nav"><button class="btn small" id="show-mockups">Mockups</button><button class="btn small" id="show-pages">Guidelines</button><button class="btn small primary" id="insert-set">Add all 8 mockups</button></div><p class="hint" id="library-note"></p><div id="template-library"></div></dialog>
 <dialog id="export-dialog"><div class="dialog-heading"><h2>Export document</h2><button class="square" id="close-export" aria-label="Close">×</button></div><label>Page selection<select id="print-range"><option value="all">All pages</option><option value="current">Current page</option></select></label><button id="pdf-export" class="btn primary block-button">Print / Save as PDF</button><button id="html-export" class="btn secondary block-button">Download standalone HTML book</button><p class="hint">Choose Save as PDF and enable background graphics in your print dialog.</p><div class="section-separator"></div><h2>Design tokens</h2><div class="export-options"><button class="btn secondary" id="css-export">CSS variables</button><button class="btn secondary" id="gpl-export">GIMP palette (.gpl)</button><button class="btn secondary" id="json-export">Palette JSON</button></div></dialog>
 <style id="print-format"></style>
 </body>

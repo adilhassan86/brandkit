@@ -5,6 +5,10 @@ function expect(v,msg='Assertion failed'){if(!v)throw new Error(msg);}
 function throws(f){let failed=false;try{f();}catch{failed=true;}expect(failed);}
 const svg={name:'test.svg',data:'data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')};
 const tests=[
+['Mockup presentation has eight distinct applications',()=>{const s=A.book('mockups');expect(s.pages.length===8&&new Set(s.pages.map(p=>p.type)).size===8);}],
+['Every mockup retains artwork and placement',()=>{for(const type of Object.keys(A.mockups)){const p=A.normalizePage({...A.newPage(type),printName:'Mia',image1:svg,printX:-5,printSize:90,printTone:'secondary'});expect(p.image1.data===svg.data&&p.printX===-5&&p.printName==='Mia'&&p.printSize===90&&p.printTone==='secondary');}}],
+['Mockup colors and offsets are bounded',()=>{const p=A.normalizePage({type:'tee',printTone:'url()',printX:99,printSize:0});expect(p.printTone==='auto'&&p.printX===15&&p.printSize===30);}],
+['Complete book includes the eight scenes',()=>expect(A.book('complete').pages.filter(p=>A.mockups[p.type]).length===8)],
 ['Correct HEX to RGB',()=>expect(B.rgb('#FF663D').join(',')==='255,102,61')],
 ['Invalid colors rejected',()=>{expect(!B.validHex('red'));throws(()=>B.rgb('#ABC'));}],
 ['WCAG black/white contrast is 21:1',()=>expect(Math.abs(B.contrast('#000000','#FFFFFF')-21)<.00001)],
@@ -23,9 +27,9 @@ const tests=[
 ['Imported logo assets roundtrip',()=>{const a=B.fresh();a.primaryLogo=svg;expect(B.normalize(a).primaryLogo.data===svg.data);}],
 ['Invalid project asset is rejected',()=>{const a=B.fresh();a.primaryLogo={name:'x',data:'javascript:alert(1)'};throws(()=>B.normalize(a));}],
 ['Export filename is safe',()=>expect(B.slug(' Aster & Loom / 2026 ')==='aster-loom-2026')],
-['Studio adds 24 defined templates',()=>expect(Object.keys(A.templates).length===24)],
+['Studio includes 32 templates',()=>expect(Object.keys(A.templates).length===32)],
 ['Legacy project upgrades to 8 pages',()=>expect(A.normalize(B.fresh()).pages.length===8)],
-['Complete starter contains 24 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===24&&s.chapters.length===6&&s.settings.sectionNav);}],
+['Complete starter contains 32 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===32&&s.chapters.length===6&&s.settings.sectionNav);}],
 ['Blank starter contains one editable page',()=>expect(A.book('blank').pages.length===1)],
 ['Page styles survive JSON roundtrip',()=>{let s=A.fresh();s.pages[0].heading='Hello';s.pages[0].background='custom';s.pages[0].customBg='#123456';s.pages[0].margin=6;s.pages[0].image1=svg;s.settings.format='a4';const n=A.normalize(JSON.parse(JSON.stringify(s)));expect(n.pages[0].heading==='Hello'&&n.pages[0].customBg==='#123456'&&n.pages[0].margin===6&&n.pages[0].image1.data===svg.data&&n.settings.format==='a4');}],
 ['Invalid page type is rejected',()=>throws(()=>A.normalizePage({type:'<script>'}))],
