@@ -1,76 +1,130 @@
 (function () {
   'use strict';
-  const $=id=>document.getElementById(id), B=BrandKit, esc=B.escape;
-  const pages=['Cover','Brand story','Logo system','Color palette','Typography','Visual language','Logo usage','Voice & contact'];
-  let state=B.fresh(), current=0, activePanel='identity', fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
+  const $=id=>document.getElementById(id), B=BrandKit, A=BrandKitStudio, esc=B.escape;
+  let state=A.fresh(), current=0, overview=false, renderingPage=null, activePanel='identity', fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
   const text=(key,fallback='')=>esc(state[key]||fallback);
+  const spec=()=>renderingPage||state.pages[current], pageText=(key,fallback='')=>esc(spec()[key]||fallback);
+  const pageCopy=(fallback='')=>pageText('body',fallback);
+  const pageHeading=(fallback='')=>pageText('heading',fallback);
   const brand=()=>text('name','Untitled brand');
   function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
   function fontStack(name,fallback){const safe=String(name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim();return safe?'"'+safe+'", '+fallback:fallback;}
   function logo(asset,options={}){
-    const choice=asset==='reverse'?(state.reverseLogo||state.primaryLogo):state.primaryLogo;
+    const choice=asset==='reverse'?(state.reverseLogo||state.primaryLogo):asset==='mark'?(state.markLogo||state.primaryLogo):asset==='mono'?(state.monoLogo||state.primaryLogo):state.primaryLogo;
     return choice?'<img class="logo-image" src="'+esc(choice.data)+'" alt="'+brand()+' logo">':'<span class="mock-wordmark">'+brand()+'</span>';
   }
   function lightLogo(){return logo('primary');}
   function darkLogo(){return logo('reverse');}
   function contextualLogo(color){return B.ink(color)==='#FFFFFF'?darkLogo():lightLogo();}
-  function page(number,title,content,extra=''){
-    return '<article class="sheet '+extra+(current===number-1?' current':'')+'" data-page="'+(number-1)+'" aria-label="Page '+number+': '+esc(title)+'">'+
-      '<header class="sheet-header"><strong>'+brand()+'</strong><span>'+esc(title)+'</span></header><div class="sheet-content">'+content+'</div>'+
-      '<footer class="sheet-footer"><span>Brand identity guidelines · V'+text('version','1.0')+'</span><span>'+String(number).padStart(2,'0')+' / 08</span></footer></article>';
+  function resolveColor(choice,custom,defaultValue){
+    const idx=['primary','secondary','ink','paper','accent'].indexOf(choice);
+    return idx>=0?state.colors[idx]:choice==='white'?'#FFFFFF':choice==='black'?'#111111':choice==='custom'?custom:defaultValue;
   }
-  function title(t){return '<h2 class="sheet-title">'+esc(t)+'</h2>';}
+  function page(number,p){
+    renderingPage=p;
+    const st=state.settings, f=A.formats[st.format];
+    const baseBg=['cover','campaign','divider','closing'].includes(p.type)?state.colors[0]:state.colors[3];
+    const bg=resolveColor(p.background,p.customBg,baseBg),fg=resolveColor(p.foreground,p.customFg,p.background==='auto'&&baseBg===state.colors[3]?state.colors[2]:B.ink(bg));
+    const margin=p.margin||st.margin, head=(st.headingScale*p.headingScale/10000), body=(st.bodyScale*p.bodyScale/10000), scale=st.logoScale*p.logoScale/10000;
+    const header=p.header==='show'||(p.header==='inherit'&&st.header),footer=p.footer==='show'||(p.footer==='inherit'&&st.footer);
+    const nav=st.sectionNav&&state.chapters.length?'<nav class="sheet-chapters" aria-label="Chapters">'+state.chapters.map(c=>'<span class="'+(c===p.chapter?'selected':'')+'">'+esc(c)+'</span>').join('')+'</nav>':'';
+    const cls=p.type==='cover'?'cover':p.type==='split'&&p.layout==='full'?'full-split':p.type==='image'&&p.layout==='full'?'full-image':'';
+    const style='--sheet-bg:'+bg+';--sheet-fg:'+fg+';--margin:'+margin+'cqw;--heading-scale:'+head+';--body-scale:'+body+';--logo-scale:'+scale+';--image-width:'+p.imageWidth+'%;--ratio:'+f.w+'/'+f.h+';--page-align:'+p.align+';';
+    const extra=p.caption?'<p class="page-caption">'+esc(p.caption)+'</p>':'';
+    const html='<article class="sheet '+cls+' type-'+p.type+' align-'+p.align+' '+(!footer?'no-footer ':'')+(p.layout==='full'?' layout-full':'')+'" style="'+style+'" data-page="'+(number-1)+'" aria-label="Page '+number+': '+esc(p.label)+'">'+
+      (header?'<header class="sheet-header"><strong>'+brand()+'</strong><span>'+esc(p.label)+'</span></header>':'')+nav+'<div class="sheet-content">'+contentFns[p.type]()+extra+'</div>'+
+      (footer?'<footer class="sheet-footer"><span>'+esc(p.chapter||'Brand identity guidelines')+' · V'+text('version','1.0')+'</span><span>'+String(number).padStart(2,'0')+' / '+String(state.pages.length).padStart(2,'0')+'</span></footer>':'')+'</article>';
+    renderingPage=null;return html;
+  }
+  function title(t){return '<h2 class="sheet-title">'+pageHeading(t)+'</h2>';}
+  function motif(){
+    const m=spec().motif==='auto'?state.settings.coverMotif:spec().motif;
+    return m==='none'?'':'<div class="hero-shape motif-'+m+'" aria-hidden="true"></div>';
+  }
   function cover(){
-    return '<div class="cover-top"><div class="cover-logo">'+contextualLogo(state.colors[0])+'</div><span class="label-copy">'+text('industry','Brand identity')+'</span></div>'+
-      '<div class="hero-shape" aria-hidden="true"></div><div><h1 class="cover-title">Brand identity<br>guidelines.</h1><p class="cover-sub" style="margin-top:1.8cqw">'+text('tagline','')+'</p></div>';
+    const p=spec(), custom=p.heading?esc(p.heading):'Brand identity<br>guidelines.';
+    return '<div class="cover-top"><div class="cover-logo">'+(p.logoChoice==='primary'&&!state.primaryLogo?contextualLogo(state.colors[0]):logo(p.logoChoice))+'</div><span class="label-copy">'+text('industry','Brand identity')+'</span></div>'+
+      motif()+'<div><h1 class="cover-title">'+custom+'</h1><p class="cover-sub" style="margin-top:1.8cqw">'+pageCopy(state.tagline)+'</p></div>';
   }
   function story(){
     const traits=String(state.personality||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,5).map(x=>'<span class="trait">'+esc(x)+'</span>').join('');
-    return title('Who we are.')+'<div class="story-grid"><div><p class="label-copy" style="margin-bottom:1.1cqw">Introduction</p><p class="body-copy">'+text('story','Describe your brand and what makes it distinctive.')+'</p><div class="traits">'+traits+'</div></div><section class="mission"><p class="label-copy">Our mission</p><h3>'+text('mission','Describe your mission.')+'</h3></section></div>';
+    return title('Who we are.')+'<div class="story-grid"><div><p class="label-copy" style="margin-bottom:1.1cqw">Introduction</p><p class="body-copy">'+pageCopy(state.story||'Describe your brand and what makes it distinctive.')+'</p><div class="traits">'+traits+'</div></div><section class="mission"><p class="label-copy">Our mission</p><h3>'+text('mission','Describe your mission.')+'</h3></section></div>';
   }
   function logoSystem(){
-    return title('Logo system.')+'<div class="logo-panel-grid"><div class="logo-panel"><span class="label-copy">Primary · Light background</span><div class="logo-display">'+lightLogo()+'</div><span class="small-copy">Original artwork</span></div><div class="logo-panel dark-panel"><span class="label-copy">Reverse · Dark background</span><div class="logo-display">'+darkLogo()+'</div><span class="small-copy">'+(state.reverseLogo?'Reverse artwork':state.primaryLogo?'Primary artwork · reverse file not supplied':'Sample reverse wordmark')+'</span></div></div><p class="small-copy logo-description">'+text('logoGuidance','Keep the logo clear and consistent across applications.')+'</p>';
+    return title('Logo system.')+'<div class="logo-panel-grid"><div class="logo-panel"><span class="label-copy">Primary · Light background</span><div class="logo-display">'+lightLogo()+'</div><span class="small-copy">Original artwork</span></div><div class="logo-panel dark-panel"><span class="label-copy">Reverse · Dark background</span><div class="logo-display">'+darkLogo()+'</div><span class="small-copy">'+(state.reverseLogo?'Reverse artwork':state.primaryLogo?'Primary artwork · reverse file not supplied':'Sample reverse wordmark')+'</span></div></div><p class="small-copy logo-description">'+pageCopy(state.logoGuidance||'Keep the logo clear and consistent across applications.')+'</p>';
   }
   function palette(){
-    const swatches=state.colors.map((color,i)=>'<div class="swatch" style="background:'+color+';color:'+B.ink(color)+'"><small>'+esc(B.roles[i])+'</small><div><div class="swatch-name">'+esc(state.colorNames[i]||B.roles[i])+'</div><div class="color-data">'+color+'<br>RGB '+B.rgb(color).join(' / ')+'</div></div></div>').join('');
+    const st=state.settings, colors=A.colorList(state);
+    const swatches=colors.map(({hex,name,role})=>'<div class="swatch" style="background:'+hex+';color:'+B.ink(hex)+'"><small>'+esc(role)+'</small><div>'+(st.showColorNames?'<div class="swatch-name">'+esc(name)+'</div>':'')+'<div class="color-data">'+(st.showHex?hex+'<br>':'')+(st.showRGB?'RGB '+B.rgb(hex).join(' / ')+'<br>':'')+(st.showCMYK?'CMYK* '+A.cmyk(hex).join(' / '):'')+'</div></div></div>').join('');
     const ratio=B.contrast(state.colors[2],state.colors[3]);
-    return title('Color palette.')+'<div class="swatches">'+swatches+'</div><div class="palette-note"><p class="small-copy">Use the primary color for recognition, secondary colors for depth, and the neutral pairing for legible communication. Confirm production conversions with your print provider.</p><div><span class="label-copy">Ink on paper</span><p class="body-copy" style="font-weight:700">'+ratio.toFixed(2)+':1</p><span class="small-copy">'+(ratio>=4.5?'Meets 4.5:1 normal-text target':'Below 4.5:1 normal-text target')+'</span></div></div>';
+    return title('Color palette.')+'<div class="swatches '+(colors.length>10?'swatch-dense':colors.length>5?'swatch-multi':'')+'">'+swatches+'</div><div class="palette-note"><p class="small-copy">'+pageCopy(st.showCMYK?'*CMYK is an approximate mathematical conversion; confirm with your print provider.':'Use the primary color for recognition and the neutral pairing for legible communication.')+'</p><div><span class="label-copy">Ink on paper</span><p class="body-copy" style="font-weight:700">'+ratio.toFixed(2)+':1</p></div></div>';
   }
   function typography(){
-    return title('Typography.')+'<div class="typography-grid"><div class="type-tile heading-spec"><span class="label-copy">Primary · display</span><div class="specimen">Aa</div><h3>'+text('primaryFont','Heading typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div><div class="type-tile body-spec"><span class="label-copy">Secondary · text</span><div class="specimen">Aa</div><h3>'+text('secondaryFont','Body typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div></div><p class="small-copy type-footer">Use the display typeface for headlines and hierarchy. Use the secondary typeface for supporting information and longer passages.</p>';
+    return title('Typography.')+'<div class="typography-grid"><div class="type-tile heading-spec"><span class="label-copy">Primary · display</span><div class="specimen">Aa</div><h3>'+text('primaryFont','Heading typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div><div class="type-tile body-spec"><span class="label-copy">Secondary · text</span><div class="specimen">Aa</div><h3>'+text('secondaryFont','Body typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div></div><p class="small-copy type-footer">'+pageCopy('Use the display typeface for headlines and hierarchy. Use the secondary typeface for supporting information and longer passages.')+'</p>';
   }
   function graphics(){
-    return title('Visual language.')+'<div class="graphic-grid"><div class="poster"><div class="logo-display">'+contextualLogo(state.colors[0])+'</div><h3>'+text('headline','Your example headline.')+'</h3><span class="label-copy">'+text('tagline','')+'</span><div class="poster-shape" aria-hidden="true"></div></div><div class="graphic-right"><div class="card-example"><div class="logo-display">'+darkLogo()+'</div><p class="small-copy">'+text('contact','Contact information')+'</p></div><div class="pattern-example"><div class="pattern" aria-hidden="true"></div><p class="label-copy">Graphic motif<br>Color + form</p></div></div></div><p class="small-copy" style="margin-top:1.2cqw">Illustrative applications: campaign layout, stationery and a geometric brand motif.</p>';
+    return title('Visual language.')+'<div class="graphic-grid"><div class="poster"><div class="logo-display">'+contextualLogo(state.colors[0])+'</div><h3>'+text('headline','Your example headline.')+'</h3><span class="label-copy">'+text('tagline','')+'</span><div class="poster-shape" aria-hidden="true"></div></div><div class="graphic-right"><div class="card-example"><div class="logo-display">'+darkLogo()+'</div><p class="small-copy">'+text('contact','Contact information')+'</p></div><div class="pattern-example"><div class="pattern" aria-hidden="true"></div><p class="label-copy">Graphic motif<br>Color + form</p></div></div></div><p class="small-copy" style="margin-top:1.2cqw">'+pageCopy('Illustrative applications: campaign layout, stationery and a geometric brand motif.')+'</p>';
   }
   function usage(){
     const mark=lightLogo();
-    return title('Use it consistently.')+'<div class="usage-grid"><div class="usage-tile clearspace"><span class="rule-tag">DO</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Maintain clear space</b><p class="usage-caption">Give the original artwork room to breathe.</p></div></div><div class="usage-tile bad wrong-stretch"><span class="rule-tag">DON’T</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Distort proportions</b><p class="usage-caption">Scale proportionally; never stretch.</p></div></div><div class="usage-tile bad wrong-rotate"><span class="rule-tag">DON’T</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Rotate the mark</b><p class="usage-caption">Maintain its approved orientation.</p></div></div></div><p class="small-copy" style="margin-top:1.5cqw">The examples illustrate general principles. Define exact minimum sizes and clear-space units for your own logo before production use.</p>';
+    return title('Use it consistently.')+'<div class="usage-grid"><div class="usage-tile clearspace"><span class="rule-tag">DO</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Maintain clear space</b><p class="usage-caption">Give the original artwork room to breathe.</p></div></div><div class="usage-tile bad wrong-stretch"><span class="rule-tag">DON’T</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Distort proportions</b><p class="usage-caption">Scale proportionally; never stretch.</p></div></div><div class="usage-tile bad wrong-rotate"><span class="rule-tag">DON’T</span><div class="logo-display">'+mark+'</div><div><b class="label-copy">Rotate the mark</b><p class="usage-caption">Maintain its approved orientation.</p></div></div></div><p class="small-copy" style="margin-top:1.5cqw">'+pageCopy('Examples illustrate general principles. Review the brand-specific sizing and clear-space specification.')+'</p>';
   }
   function voice(){
-    return title('Speak with purpose.')+'<div class="voice-grid"><div><p class="label-copy" style="margin-bottom:1.1cqw">Tone of voice</p><p class="body-copy">'+text('voiceText','Describe your tone of voice.')+'</p><h3 class="voice-quote" style="margin-top:2.1cqw">“'+text('headline','Your example headline.')+'”</h3></div><div class="contact-card"><span class="label-copy">Brand ownership</span><h3>'+brand()+'</h3><p>Prepared by '+text('designer','Brand identity team')+'<br>'+text('contact','Your contact details')+'</p></div></div>';
+    return title('Speak with purpose.')+'<div class="voice-grid"><div><p class="label-copy" style="margin-bottom:1.1cqw">Tone of voice</p><p class="body-copy">'+pageCopy(state.voiceText||'Describe your tone of voice.')+'</p><h3 class="voice-quote" style="margin-top:2.1cqw">“'+text('headline','Your example headline.')+'”</h3></div><div class="contact-card"><span class="label-copy">Brand ownership</span><h3>'+brand()+'</h3><p>Prepared by '+text('designer','Brand identity team')+'<br>'+text('contact','Your contact details')+'</p></div></div>';
   }
-  const contentFns=[cover,story,logoSystem,palette,typography,graphics,usage,voice];
-  function render(){
-    const doc=$('document');
-    const cssNames=['primary','secondary','ink','paper','accent'];
-    cssNames.forEach((n,i)=>{doc.style.setProperty('--'+n,state.colors[i]);doc.style.setProperty('--on-'+n,B.ink(state.colors[i]));});
+  function imageBox(key='image1',extra=''){
+    const p=spec(), a=p[key];
+    return '<div class="page-image '+extra+'" style="--img-fit:'+p.imageFit+';--img-pos:'+p.imagePosition+'">'+(a?'<img src="'+esc(a.data)+'" alt="'+esc(a.name)+'">':'<div class="image-empty"><span>+</span><small>Add artwork in the Page inspector</small></div>')+'</div>';
+  }
+  function statement(){return '<div class="statement-page">'+motif()+'<div class="statement-copy"><p class="label-copy">'+esc(spec().chapter||spec().label)+'</p><h1>'+pageHeading(state.headline||'Make it memorable.')+'</h1><p class="body-copy">'+pageCopy(state.tagline)+'</p></div></div>';}
+  function construction(){return title('Logo construction.')+'<div class="construction-grid">'+(spec().image1?imageBox('image1','construction-art'):'<div class="construction-art grid-mark"><div class="construction-logo">'+logo(spec().logoChoice)+'</div></div>')+'<div><p class="label-copy">Construction notes</p><h3 class="editorial-sub">'+pageHeading('The mark.')+'</h3><p class="body-copy">'+pageCopy('Upload an approved construction diagram to document the geometry and exact spacing. The grid overlay is illustrative, not a computed vector analysis.')+'</p></div></div>';}
+  function lockup(){return '<div class="showcase-lockup">'+logo(spec().logoChoice)+'</div><p class="small-copy">'+pageCopy(spec().heading||spec().label)+'</p>';}
+  function variants(){return title('Logo variations.')+'<div class="variants-grid">'+[['primary','Primary'],['reverse','Reverse'],['mark','Symbol'],['mono','Monochrome']].map(([k,n],i)=>'<div class="variant-box variant-'+i+'"><span class="label-copy">'+n+'</span><div>'+logo(k)+'</div><span class="small-copy">'+(state[{primary:'primaryLogo',reverse:'reverseLogo',mark:'markLogo',mono:'monoLogo'}[k]]?'Approved artwork':'Fallback preview')+'</span></div>').join('')+'</div>';}
+  function minimum(){return title('Clear space & size.')+'<div class="construction-grid"><div class="clearspace-diagram grid-mark"><div class="clearspace-inner" style="padding:'+state.settings.clearspace/2+'%">'+logo(spec().logoChoice)+'</div></div><div class="minimum-copy"><p class="label-copy">Clear space specification</p><h3 class="editorial-sub">'+state.settings.clearspace+'%</h3><p class="small-copy">Illustrative proportional spacing. Confirm against your approved logo grid.</p><p class="label-copy">Minimum print / digital</p><h3 class="editorial-sub">'+state.settings.minimumPrint+' mm / '+state.settings.minimumDigital+' px</h3><p class="small-copy">'+pageCopy('Scale proportionally and use approved artwork.')+'</p></div></div>';}
+  function typeSpec(){const h=spec().typeChoice==='heading',font=h?state.primaryFont:state.secondaryFont;return '<div class="single-type '+(h?'heading-spec':'body-spec')+'"><p class="label-copy">'+(h?'Primary typeface':'Secondary typeface')+'</p><h2>'+pageHeading(font)+'</h2><div class="single-type-grid"><span class="giant-aa">Aa</span><div><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p><p class="small-copy">'+pageCopy('Use this typeface consistently across applications.')+'</p></div></div></div>';}
+  function hierarchy(){return title('Typography hierarchy.')+'<div class="hierarchy"><div><span class="label-copy">Display</span><h1>'+pageHeading(state.headline)+'</h1></div><div><span class="label-copy">Subheading</span><h2>'+text('tagline')+'</h2></div><div><span class="label-copy">Body copy</span><p class="body-copy">'+pageCopy(state.story)+'</p></div></div>';}
+  function pairings(){return title('Color combinations.')+'<div class="pairings-grid">'+[[0,3],[1,2],[2,0],[3,2],[4,2],[0,2]].map(([bg,fg])=>{const a=state.colors[bg],b=state.colors[fg],ratio=B.contrast(a,b);return '<div class="pairing" style="background:'+a+';color:'+b+'"><strong>Aa</strong><span>'+a+' / '+b+'</span><span>'+ratio.toFixed(1)+':1 '+(ratio>=4.5?'Normal text':ratio>=3?'Large text':'Low contrast')+'</span></div>';}).join('')+'</div><p class="small-copy">'+pageCopy('Contrast ratios are calculated from the selected HEX colors.')+'</p>';}
+  function split(){const p=spec();return '<div class="split-layout image-'+p.layout+'">'+imageBox()+'<div class="split-copy"><p class="label-copy">'+esc(p.chapter||p.label)+'</p><h2>'+pageHeading('Show it in context.')+'</h2><p class="body-copy">'+pageCopy('Describe the application or campaign.')+'</p></div></div>';}
+  function image(){return (spec().layout==='full'?'':title('Image showcase.'))+imageBox('image1','showcase-image')+(spec().body?'<p class="small-copy">'+pageCopy()+'</p>':'');}
+  function gallery(){return title('Applications.')+'<div class="gallery-grid">'+['image1','image2','image3'].map(k=>imageBox(k)).join('')+'</div>'+(spec().body?'<p class="small-copy">'+pageCopy()+'</p>':'');}
+  function campaign(){return '<div class="campaign-layout '+(spec().image1?'with-art':'')+'">'+(spec().image1?imageBox():'')+'<div class="campaign-copy"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading(state.headline)+'</h1><p class="body-copy">'+pageCopy(state.tagline)+'</p></div>'+motif()+'</div>';}
+  function custom(){return spec().image1?split():'<div class="custom-editorial"><p class="label-copy">'+esc(spec().chapter||spec().label)+'</p><h2>'+pageHeading('Your headline here.')+'</h2><p class="body-copy">'+pageCopy('Add your own content.')+'</p></div>';}
+  function closing(){return '<div class="closing-page"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading('Thank you.')+'</h1><p class="body-copy">'+pageCopy(state.designer+' · '+state.contact)+'</p></div>';}
+  const contentFns={cover,story,logo:logoSystem,palette,type:typography,visual:graphics,usage,voice,divider:statement,statement,construction,lockup,variants,minimum,typeSpec,hierarchy,pairings,image,split,gallery,campaign,custom,closing};
+  function render(mode='screen'){
+    const doc=$('document'), st=state.settings, f=A.formats[st.format];
+    ['primary','secondary','ink','paper','accent'].forEach((n,i)=>{doc.style.setProperty('--'+n,state.colors[i]);doc.style.setProperty('--on-'+n,B.ink(state.colors[i]));});
     doc.style.setProperty('--head-font',fontLoadResult.heading&&state.headingFile?'"BrandKitHeading", Arial, sans-serif':fontStack(state.primaryFont,'Arial, sans-serif'));
     doc.style.setProperty('--body-font',fontLoadResult.body&&state.bodyFile?'"BrandKitBody", Georgia, serif':fontStack(state.secondaryFont,'Georgia, serif'));
-    doc.innerHTML=pages.map((p,i)=>page(i+1,p,contentFns[i](),i===0?'cover':'')).join('');
+    for(const [k,v] of Object.entries({'--head-weight':st.headingWeight,'--body-weight':st.bodyWeight,'--tracking':(st.tracking/100)+'em','--leading':st.leading}))doc.style.setProperty(k,v);
+    doc.classList.toggle('overview',overview&&mode==='screen');doc.classList.toggle('printing',mode!=='screen');
+    const indices=mode==='all'||overview&&mode==='screen'?state.pages.map((_,i)=>i):[current];
+    doc.innerHTML=indices.map(i=>'<div class="sheet-frame" data-index="'+i+'">'+page(i+1,state.pages[i])+'</div>').join('');
+    $('print-format').textContent='@page{size:'+f.w+'mm '+f.h+'mm;margin:0}@media print{html,body,.workspace,.preview-area,.canvas-wrap,.document,.sheet-frame{width:'+f.w+'mm!important}.sheet{width:'+f.w+'mm!important;height:'+f.h+'mm!important}}';
     $('document-heading').textContent=state.name||'Untitled brand';
-    updatePage();
-    updateAssetPreviews();
+    updatePage();updateAssetPreviews();
+    if(mode==='screen')requestAnimationFrame(checkOverflow);
+  }
+  function checkOverflow(){
+    const sheet=$('document').querySelector('.sheet');if(!sheet||overview)return;
+    const content=sheet.querySelector('.sheet-content'),footer=sheet.querySelector('.sheet-footer');
+    const bottom=footer?footer.getBoundingClientRect().top:sheet.getBoundingClientRect().bottom;
+    const children=[...content.children].filter(x=>!x.classList.contains('hero-shape')&&!x.classList.contains('page-caption'));
+    const overflow=!sheet.classList.contains('full-image')&&children.some(x=>x.getBoundingClientRect().bottom>bottom+3);
+    $('overflow-warning').hidden=!overflow;
   }
   function updatePage(){
-    document.querySelectorAll('.sheet').forEach((node,i)=>{node.classList.toggle('current',i===current);node.setAttribute('aria-hidden',String(i!==current));});
     document.querySelectorAll('.page-button').forEach((button,i)=>{button.classList.toggle('active',i===current);button.setAttribute('aria-current',i===current?'page':'false');});
-    $('page-counter').textContent=String(current+1).padStart(2,'0')+' / '+String(pages.length).padStart(2,'0');
-    $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
+    $('page-counter').textContent=String(current+1).padStart(2,'0')+' / '+String(state.pages.length).padStart(2,'0');
+    $('document-meta').textContent=A.formats[state.settings.format].label+' · '+state.pages.length+' pages';
+    $('prev').disabled=current===0;$('next').disabled=current===state.pages.length-1;
+    $('move-left').disabled=current===0;$('move-right').disabled=current===state.pages.length-1;$('delete-page').disabled=state.pages.length===1;$('add-page').disabled=state.pages.length>=A.limits.pages;$('duplicate-page').disabled=$('add-page').disabled;
+    $('grid-view').setAttribute('aria-pressed',String(overview));$('grid-view').textContent=overview?'Single page':'Overview';
   }
-  function navigate(n){current=Math.max(0,Math.min(pages.length-1,n));updatePage();}
+  function navigate(n){current=Math.max(0,Math.min(state.pages.length-1,n));overview=false;syncPage();render();}
   function initPageList(){
-    $('page-list').className='page-list';
-    pages.forEach((name,i)=>{const button=document.createElement('button');button.type='button';button.className='page-button';button.innerHTML='<span class="page-number">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(name)+'</span>';button.addEventListener('click',()=>navigate(i));$('page-list').append(button);});
+    $('page-list').className='page-list';$('page-list').replaceChildren();
+    state.pages.forEach((p,i)=>{const button=document.createElement('button');button.type='button';button.className='page-button';button.draggable=true;button.innerHTML='<span class="page-number">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(p.label)+'</span>';button.title=p.label+(p.chapter?' · '+p.chapter:'');button.addEventListener('click',()=>navigate(i));button.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';});button.addEventListener('dragover',e=>{e.preventDefault();button.classList.add('drop-target');});button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));button.addEventListener('drop',e=>{e.preventDefault();button.classList.remove('drop-target');const from=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(from)&&from>=0&&from<state.pages.length)movePage(from,i);});$('page-list').append(button);});
   }
   function setPanel(id){
     activePanel=id;
@@ -82,18 +136,18 @@
       const row=document.createElement('div');row.className='color-row';
       row.innerHTML='<input type="color" id="color-'+i+'" aria-label="'+role+' color"><label><span class="color-role">'+role+'</span><input maxlength="28" id="color-name-'+i+'" aria-label="'+role+' color name"></label><label><span class="color-role">HEX</span><input maxlength="7" id="color-hex-'+i+'" aria-label="'+role+' HEX value"></label>';
       $('color-fields').append(row);
-      $('color-'+i).addEventListener('input',e=>{state.colors[i]=e.target.value.toUpperCase();$('color-hex-'+i).value=state.colors[i];render();});
-      $('color-name-'+i).addEventListener('input',e=>{state.colorNames[i]=e.target.value;render();});
-      $('color-hex-'+i).addEventListener('change',e=>{const value=e.target.value.trim();const normalized=value.startsWith('#')?value:'#'+value;if(!B.validHex(normalized)){e.target.value=state.colors[i];status('Enter a valid six-digit HEX color.',true);return;}state.colors[i]=normalized.toUpperCase();e.target.value=state.colors[i];$('color-'+i).value=state.colors[i];render();status('Palette updated.');});
+      $('color-'+i).addEventListener('input',e=>{state.colors[i]=e.target.value.toUpperCase();$('color-hex-'+i).value=state.colors[i];render();edit();});
+      $('color-name-'+i).addEventListener('input',e=>{state.colorNames[i]=e.target.value;render();edit();});
+      $('color-hex-'+i).addEventListener('change',e=>{const value=e.target.value.trim();const normalized=value.startsWith('#')?value:'#'+value;if(!B.validHex(normalized)){e.target.value=state.colors[i];status('Enter a valid six-digit HEX color.',true);return;}state.colors[i]=normalized.toUpperCase();e.target.value=state.colors[i];$('color-'+i).value=state.colors[i];render();edit();status('Palette updated.');});
     });
   }
   function syncForm(){
     for(const key of Object.keys(B.fields))$(key).value=state[key];
     state.colors.forEach((c,i)=>{$('color-'+i).value=c;$('color-hex-'+i).value=c;$('color-name-'+i).value=state.colorNames[i];});
-    updateAssetPreviews();
+    syncDesign();syncPage();initExtras();updateAssetPreviews();
   }
   function updateAssetPreviews(){
-    for(const [key,id,label] of [['primaryLogo','primary','Sample wordmark'],['reverseLogo','reverse','Optional light version']]){
+    for(const [key,id,label] of [['primaryLogo','primary','Sample wordmark'],['reverseLogo','reverse','Optional light version'],['markLogo','mark','Optional symbol'],['monoLogo','mono','Optional monochrome']]){
       const box=$(id+'-logo-preview'),asset=state[key];
       box.replaceChildren();
       if(asset){const im=document.createElement('img');im.src=asset.data;im.alt=key==='primaryLogo'?'Primary logo':'Reverse logo';box.append(im);}else box.textContent=state.name||'Sample';
@@ -149,36 +203,113 @@
     const url=URL.createObjectURL(new Blob([content],{type}));
     const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
   }
-  function save(){download(B.slug(state.name)+'.brandkit.json',JSON.stringify(state,null,2),'application/json');status('Editable BrandKit project download started.');}
+  function save(){const json=JSON.stringify(state);if(new Blob([json]).size>A.limits.project){status('Project exceeds 96 MB. Reduce or compress artwork before saving.',true);return;}download(B.slug(state.name)+'.brandkit.json',json,'application/json');status('Editable BrandKit project download started.');}
   async function importProject(file){
     if(!file)return;
     try{
-      if(file.size>B.limits.project)throw new Error('Project file is too large.');
-      const data=B.normalize(JSON.parse(await file.text()));
+      if(file.size>A.limits.project)throw new Error('Project file is too large.');
+      const data=A.normalize(JSON.parse(await file.text()));
       // Ensure imported logo assets actually decode before replacing the workspace.
-      for(const key of ['primaryLogo','reverseLogo'])if(data[key]){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Imported logo could not be rendered.'));image.src=data[key].data;});}
-      state=data;current=0;syncForm();render();fontReady=loadFonts();await fontReady;
+      for(const asset of [...['primaryLogo','reverseLogo','markLogo','monoLogo'].map(k=>data[k]),...data.pages.flatMap(p=>[p.image1,p.image2,p.image3])].filter(Boolean)){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Imported artwork could not be rendered.'));image.src=asset.data;});}
+      state=data;current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();await fontReady;
       if(!(state.headingFile&&!fontLoadResult.heading||state.bodyFile&&!fontLoadResult.body))status('BrandKit project restored.');
     }catch(e){status('Import failed: '+e.message,true);}
   }
   async function printProject(){
-    $('print').disabled=true;status('Preparing all 8 pages. In the print dialog, select Save as PDF.');
+    const range=$('print-range').value;$('export-dialog').close();
+    $('print').disabled=true;status('Preparing '+(range==='all'?state.pages.length:'one')+' page(s). In the print dialog, select Save as PDF.');
     try{
-      await fontReady;await document.fonts.ready;
+      await fontReady;await document.fonts.ready;render(range==='all'?'all':'current');
       await Promise.all(Array.from($('document').querySelectorAll('img')).map(img=>img.decode().catch(()=>{})));
       window.print();
-    }finally{$('print').disabled=false;}
+    }finally{$('print').disabled=false;render();}
   }
-  for(const key of Object.keys(B.fields))$(key).addEventListener('input',e=>{state[key]=e.target.value;render();});
+  async function exportHtml(){
+    const range=$('print-range').value;
+    try{
+      await fontReady;await document.fonts.ready;render(range==='all'?'all':'current');
+      const css=[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].map(r=>r.cssText);}catch{return [];}}).join('\n');
+      const fonts=[['headingFile','BrandKitHeading'],['bodyFile','BrandKitBody']].filter(([k])=>state[k]).map(([k,n])=>'@font-face{font-family:'+n+';src:url("'+state[k].data+'");}').join('\n');
+      const print=$('print-format').textContent;
+      const content=$('document').outerHTML.replace(' tabindex="0"','');
+      const doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;;img-src data:;font-src data:"><title>'+brand()+' · Brand guidelines</title><style>'+css+'\n'+fonts+'\n'+print+'\n@media screen{body{padding:20px;background:#181a17}.document{max-width:1200px;margin:auto}.sheet-frame{margin:0 0 18px}}</style></head><body>'+content+'</body></html>';
+      download(B.slug(state.name)+'-brand-book.html',doc,'text/html');status('Standalone HTML book download started. Assets are included; share carefully.');
+    }catch(e){status('HTML export failed: '+e.message,true);}finally{render();}
+  }
+  // History keeps immutable snapshots; large artwork strings are shared by structured cloning.
+  let history=[],redoStack=[],queued=null,dirty=false;
+  function historyUI(){$('undo').disabled=history.length<2&&!dirty;$('redo').disabled=!redoStack.length;}
+  function record(){clearTimeout(queued);dirty=false;history.push(structuredClone(state));if(history.length>16)history.shift();redoStack=[];historyUI();}
+  function edit(){dirty=true;redoStack=[];clearTimeout(queued);queued=setTimeout(record,450);historyUI();}
+  function flush(){if(dirty)record();}
+  function restore(snapshot){state=structuredClone(snapshot);current=Math.min(current,state.pages.length-1);syncForm();initPageList();render();fontReady=loadFonts();historyUI();}
+  function undo(){flush();if(history.length<2)return;redoStack.push(history.pop());restore(history.at(-1));status('Undid last edit.');}
+  function redo(){if(!redoStack.length)return;const snapshot=redoStack.pop();history.push(snapshot);restore(snapshot);status('Redid last edit.');}
+  function movePage(from,to){if(from===to||to<0||to>=state.pages.length)return;flush();const [p]=state.pages.splice(from,1);state.pages.splice(to,0,p);current=to;initPageList();syncPage();render();record();status('Page reordered.');}
+  function changePageList(){overview=false;initPageList();syncPage();render();record();}
+  function syncDesign(){
+    document.querySelectorAll('[data-setting]').forEach(el=>{const val=state.settings[el.dataset.setting];if(el.type==='checkbox')el.checked=val;else el.value=val;const out=$(el.dataset.setting+'-value');if(out)out.value=val;});
+    $('chapters').value=state.chapters.join(', ');$('chapter-list').innerHTML=state.chapters.map(c=>'<option value="'+esc(c)+'"></option>').join('');
+  }
+  const hints={construction:'Upload your approved blueprint or vector construction diagram. Without it, the grid is illustrative.',image:'Upload an image or mockup. Full bleed fills the canvas.',split:'Upload a mockup, campaign photograph or brand application.',gallery:'Upload up to three images for a portfolio-style grid.',campaign:'Optional artwork beside your editable campaign headline.',custom:'Add editorial text, or upload an image to use a split layout.',lockup:'Select the logo variant to display.',typeSpec:'Select heading or body typeface to create a dedicated specimen.'};
+  function syncPage(){
+    const p=state.pages[current];document.querySelectorAll('[data-page-field]').forEach(el=>{el.value=p[el.dataset.pageField];const out=$('page-'+el.dataset.pageField+'-value');if(out)out.value=el.value;});
+    $('selected-page-meta').textContent='Page '+(current+1)+' of '+state.pages.length+' · '+A.templates[p.type];$('template-hint').textContent=hints[p.type]||'Choose another template for dedicated image layouts, logo specimens and more.';
+    renderPageAssets();
+  }
+  function renderPageAssets(){
+    const p=state.pages[current], count=p.type==='gallery'?3:['construction','image','split','campaign','custom'].includes(p.type)?1:0;
+    $('page-assets').replaceChildren();
+    for(let i=1;i<=count;i++){
+      const key='image'+i,a=p[key],row=document.createElement('div');row.className='asset-row';
+      row.innerHTML='<div class="asset-preview">'+(a?'<img src="'+esc(a.data)+'" alt="">':'Image '+i)+'</div><div class="asset-info"><b>Artwork '+i+'</b><small>'+esc(a?.name||'SVG, PNG, JPG or WebP')+'</small><button type="button" class="text-button">Upload</button> '+(a?'<button type="button" class="text-button muted">Remove</button>':'')+'</div><input type="file" accept=".svg,.png,.jpg,.jpeg,.webp" hidden>';
+      const upload=row.querySelector('input');row.querySelector('button').onclick=()=>upload.click();upload.onchange=async()=>{const file=upload.files[0];if(!file)return;try{const asset=await assetFromFile(file,'logo');if(!state.pages.includes(p))return;flush();p[key]=asset;syncPage();render();record();status('Page artwork added.');}catch(e){status(e.message,true);}};
+      if(a)row.querySelectorAll('button')[1].onclick=()=>{flush();p[key]=null;syncPage();render();record();};
+      $('page-assets').append(row);
+    }
+  }
+  function initExtras(){
+    $('extra-colors').replaceChildren();
+    state.extras.forEach((c,i)=>{const row=document.createElement('div');row.className='extra-color-row';row.innerHTML='<input type="color" aria-label="Extra color '+(i+1)+'" value="'+c.hex+'"><input aria-label="Extra color name '+(i+1)+'" maxlength="28" value="'+esc(c.name)+'"><input aria-label="Extra HEX '+(i+1)+'" maxlength="7" value="'+c.hex+'"><button class="square" aria-label="Remove color '+(i+1)+'">×</button>';const [picker,name,hex]=row.querySelectorAll('input');picker.oninput=()=>{c.hex=picker.value.toUpperCase();hex.value=c.hex;render();edit();};name.oninput=()=>{c.name=name.value;render();edit();};hex.onchange=()=>{if(B.validHex(hex.value)){c.hex=hex.value.toUpperCase();picker.value=c.hex;render();edit();}else{hex.value=c.hex;status('Enter a valid six-digit HEX value.',true);}};row.querySelector('button').onclick=()=>{flush();state.extras.splice(i,1);initExtras();render();record();};$('extra-colors').append(row);});
+    $('add-color').disabled=state.extras.length>=A.limits.extraColors;
+  }
+  function initStudio(){
+    $('variant-assets').innerHTML=[['markLogo','mark','Logo symbol'],['monoLogo','mono','Monochrome logo']].map(([key,id,label])=>'<div class="asset-row"><div class="asset-preview" id="'+id+'-logo-preview"></div><div class="asset-info"><b>'+label+'</b><small id="'+id+'-logo-name"></small><button class="text-button" type="button" data-upload="'+key+'">Upload</button> <button class="text-button muted" type="button" data-remove="'+key+'" hidden>Remove</button></div></div><input hidden type="file" id="'+key+'" data-asset="'+key+'" accept=".svg,.png,.jpg,.jpeg,.webp">').join('');
+    $('format').innerHTML=Object.entries(A.formats).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('');
+    $('page-template').innerHTML=Object.entries(A.templates).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+    document.querySelectorAll('.color-choice').forEach(el=>{el.innerHTML=['auto','primary','secondary','ink','paper','accent','white','black','custom'].map(k=>'<option value="'+k+'">'+(k==='auto'?'Automatic':k.charAt(0).toUpperCase()+k.slice(1))+'</option>').join('');});
+    for(const [k,v] of Object.entries(A.templates)){const button=document.createElement('button');button.className='template-card';button.innerHTML='<span class="template-icon template-'+k+'"><i></i><i></i><i></i></span><span>'+esc(v)+'</span>';button.onclick=()=>{flush();if(state.pages.length>=A.limits.pages)return;state.pages.splice(current+1,0,A.newPage(k,state.pages[current].chapter));current++;$('add-dialog').close();changePageList();setPanel('page-settings');status('Page added.');};$('template-library').append(button);}
+    document.querySelectorAll('[data-setting]').forEach(el=>{el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='number'?'change':'input',()=>{const key=el.dataset.setting,old=state.settings[key];let value=el.type==='checkbox'?el.checked:typeof old==='number'?Number(el.value):el.value;if(typeof old==='number'&&(!Number.isFinite(value)||el.value===''))return;if(typeof old==='number'&&el.hasAttribute('min')&&el.hasAttribute('max'))value=Math.max(Number(el.min),Math.min(Number(el.max),value));state.settings[key]=value;const out=$(key+'-value');if(out)out.value=value;render();edit();});});
+    $('chapters').addEventListener('change',()=>{state.chapters=[...new Set($('chapters').value.split(',').map(x=>x.trim().slice(0,30)).filter(Boolean))].slice(0,12);syncDesign();render();edit();});
+    document.querySelectorAll('[data-page-field]').forEach(el=>{el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const p=state.pages[current],k=el.dataset.pageField;let val=typeof p[k]==='number'?Number(el.value):el.value;if(k==='label'&&val==='')val=A.templates[p.type];p[k]=val;const out=$('page-'+k+'-value');if(out)out.value=val;if(k==='customBg'){p.background='custom';document.querySelector('[data-page-field="background"]').value='custom';}if(k==='customFg'){p.foreground='custom';document.querySelector('[data-page-field="foreground"]').value='custom';}if(k==='type'){p.label=A.templates[val];syncPage();}if(['type','label','chapter'].includes(k))initPageList();render();edit();});});
+    $('new-book').onclick=()=>$('new-dialog').showModal();$('close-new').onclick=()=>$('new-dialog').close();document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>{if(!confirm('Start a new book? You can undo this or restore a saved project.'))return;flush();state=A.book(b.dataset.book);current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();$('new-dialog').close();setPanel('identity');status('New brand book created.');});
+    $('add-page').onclick=()=>$('add-dialog').showModal();$('close-add').onclick=()=>$('add-dialog').close();
+    $('edit-page').onclick=()=>{setPanel('page-settings');syncPage();};
+    $('duplicate-page').onclick=()=>{flush();if(state.pages.length>=A.limits.pages)return;const copy=structuredClone(state.pages[current]);copy.label=(copy.label+' copy').slice(0,48);state.pages.splice(++current,0,copy);changePageList();};
+    $('delete-page').onclick=()=>{if(state.pages.length===1||!confirm('Delete '+state.pages[current].label+'? You can undo this.'))return;flush();state.pages.splice(current,1);current=Math.max(0,current-1);changePageList();};
+    $('move-left').onclick=()=>movePage(current,current-1);$('move-right').onclick=()=>movePage(current,current+1);
+    $('grid-view').onclick=()=>{overview=!overview;render();};
+    $('document').onclick=e=>{if(overview){const frame=e.target.closest('.sheet-frame');if(frame)navigate(Number(frame.dataset.index));}};
+    $('reset-page').onclick=()=>{flush();const p=state.pages[current],defaults=A.newPage(p.type,p.chapter);for(const k of ['background','foreground','customBg','customFg','align','layout','margin','headingScale','bodyScale','logoScale','motif','header','footer','imageFit','imagePosition','imageWidth','logoChoice','typeChoice'])p[k]=defaults[k];syncPage();render();record();};
+    $('add-color').onclick=()=>{flush();if(state.extras.length>=A.limits.extraColors)return;state.extras.push({name:'Color '+(state.extras.length+1),hex:'#808080'});initExtras();render();record();};
+    $('undo').onclick=undo;$('redo').onclick=redo;
+    $('print').onclick=()=>$('export-dialog').showModal();$('close-export').onclick=()=>$('export-dialog').close();$('pdf-export').onclick=printProject;$('html-export').onclick=exportHtml;
+    $('css-export').onclick=()=>download(B.slug(state.name)+'.css',A.paletteCss(state),'text/css');
+    $('gpl-export').onclick=()=>download(B.slug(state.name)+'.gpl',A.paletteGpl(state),'text/plain');
+    $('json-export').onclick=()=>download(B.slug(state.name)+'-palette.json',JSON.stringify(A.colorList(state),null,2),'application/json');
+  }
+  initStudio();
+  for(const key of Object.keys(B.fields))$(key).addEventListener('input',e=>{state[key]=e.target.value;render();edit();});
   document.querySelectorAll('.editor-tabs button').forEach(b=>b.addEventListener('click',()=>setPanel(b.dataset.panel)));
   document.querySelectorAll('[data-upload]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.upload).click()));
-  document.querySelectorAll('[data-asset]').forEach(i=>i.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)handleAsset(i.dataset.asset,f);}));
-  document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.remove;state[key]=null;render();if(key.endsWith('File'))fontReady=loadFonts();status('Asset removed from workspace.');}));
+  document.querySelectorAll('[data-asset]').forEach(i=>i.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f){flush();await handleAsset(i.dataset.asset,f);record();}}));
+  document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{flush();const key=b.dataset.remove;state[key]=null;render();if(key.endsWith('File'))fontReady=loadFonts();record();status('Asset removed from workspace.');}));
   $('prev').addEventListener('click',()=>navigate(current-1));$('next').addEventListener('click',()=>navigate(current+1));
   $('document').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();navigate(current-1);}if(e.key==='ArrowRight'){e.preventDefault();navigate(current+1);}});
   $('export').addEventListener('click',save);$('import').addEventListener('click',()=>$('project-file').click());
-  $('project-file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';importProject(file);});
-  $('print').addEventListener('click',printProject);
-  $('reset').addEventListener('click',()=>{if(!confirm('Reset this workspace to the sample brand? Save your project first if needed.'))return;state=B.fresh();current=0;syncForm();render();fontReady=loadFonts();status('Sample brand restored.');});
-  initColorFields();initPageList();syncForm();render();
+  $('project-file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';flush();importProject(file);});
+  $('reset').addEventListener('click',()=>{if(!confirm('Reset this workspace to the sample brand? Save your project first if needed.'))return;flush();state=A.fresh();current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();status('Sample brand restored.');});
+  window.addEventListener('beforeprint',()=>{if(!$('document').classList.contains('printing'))render('all');});
+  window.addEventListener('afterprint',()=>render());
+  initColorFields();initPageList();syncForm();render();record();
 })();

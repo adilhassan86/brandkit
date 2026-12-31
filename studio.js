@@ -1,0 +1,77 @@
+(function(g){
+'use strict';
+const B=g.BrandKit;
+const templates=Object.freeze({
+  cover:'Cover',story:'Brand story',logo:'Logo system',palette:'Color palette',type:'Typography overview',visual:'Visual language',usage:'Logo usage',voice:'Voice & contact',
+  divider:'Section divider',statement:'Big statement',construction:'Logo construction',lockup:'Logo showcase',variants:'Logo variations',minimum:'Clear space & sizing',typeSpec:'Type specimen',hierarchy:'Type hierarchy',pairings:'Color combinations',image:'Image showcase',split:'Image + editorial',gallery:'Image gallery',campaign:'Campaign poster',custom:'Custom editorial',closing:'Closing page'
+});
+const formats=Object.freeze({'wide':{label:'16:9 widescreen',w:320,h:180},'four-three':{label:'4:3 landscape',w:280,h:210},'a4':{label:'A4 landscape',w:297,h:210},'square':{label:'Square',w:210,h:210}});
+const typeKeys=Object.keys(templates), colorChoices=['auto','primary','secondary','ink','paper','accent','white','black','custom'];
+const defaultTypes=['cover','story','logo','palette','type','visual','usage','voice'];
+const defaultSections=['About','Identity','Typography','Applications','Campaigns'];
+const assetKeys=['markLogo','monoLogo'];
+const settings={sectionNav:false,header:true,footer:true,format:'wide',margin:4.1,headingScale:100,bodyScale:100,headingWeight:800,bodyWeight:400,tracking:-2,leading:1.4,logoScale:100,clearspace:15,minimumPrint:20,minimumDigital:100,showRGB:true,showCMYK:false,showHex:true,showColorNames:true,coverMotif:'ring'};
+const pageDefaults={label:'',chapter:'',heading:'',body:'',caption:'',background:'auto',customBg:'#FFFFFF',foreground:'auto',customFg:'#000000',align:'left',layout:'right',margin:0,headingScale:100,bodyScale:100,logoScale:100,motif:'auto',header:'inherit',footer:'inherit',imageFit:'cover',imagePosition:'center',imageWidth:50,logoChoice:'primary',typeChoice:'heading',image1:null,image2:null,image3:null};
+const limits={pages:64,extraColors:10,project:96*1024*1024};
+function str(v,d,max){return typeof v==='string'?v.slice(0,max):d;}
+function num(v,d,min,max){return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;}
+function choose(v,values,d){return values.includes(v)?v:d;}
+function bool(v,d){return typeof v==='boolean'?v:d;}
+function hex(v,d){return B.validHex(v)?v.toUpperCase():d;}
+function newPage(type='custom', chapter=''){
+  type=choose(type,typeKeys,'custom');
+  return {...pageDefaults,type,label:templates[type],chapter,
+    ...(type==='divider'?{heading:'A new chapter.',background:'primary',motif:'none'}:type==='statement'?{heading:'Make it memorable.',background:'ink',motif:'none'}:type==='closing'?{heading:'Thank you.',background:'primary',align:'center',motif:'none'}:type==='custom'?{heading:'Your headline here.',body:'Add your own story, notes or brand guidelines.'}:type==='split'?{heading:'Show it in context.',body:'Describe the application or campaign.'}:type==='campaign'?{heading:'Make an impression.',background:'primary'}:{})};
+}
+function normalizePage(p){
+  if(!p||typeof p!=='object'||!typeKeys.includes(p.type))throw Error('Unrecognized page template.');
+  const n=newPage(p.type);
+  for(const [k,max] of Object.entries({label:48,chapter:30,heading:130,body:700,caption:180}))n[k]=str(p[k],n[k],max);
+  n.label=n.label||templates[p.type];
+  for(const [k,choices] of Object.entries({background:colorChoices,foreground:colorChoices,align:['left','center','right'],layout:['left','right','full'],motif:['auto','ring','bars','grid','none'],header:['inherit','show','hide'],footer:['inherit','show','hide'],imageFit:['cover','contain'],imagePosition:['center','top','bottom','left','right'],logoChoice:['primary','reverse','mark','mono'],typeChoice:['heading','body']}))n[k]=choose(p[k],choices,n[k]);
+  for(const k of ['customBg','customFg'])n[k]=hex(p[k],n[k]);
+  for(const [k,min,max] of [['margin',0,8],['headingScale',65,150],['bodyScale',65,140],['logoScale',40,150],['imageWidth',30,70]])n[k]=num(p[k],n[k],min,max);
+  for(const k of ['image1','image2','image3'])if(p[k]){n[k]=B.validateAsset(p[k],'logo');if(!n[k])throw Error('Invalid page image.');}
+  return n;
+}
+function fresh(){
+  return {...B.fresh(),studio:2,settings:{...settings},chapters:[...defaultSections],extras:[],markLogo:null,monoLogo:null,pages:defaultTypes.map((type,i)=>newPage(type, ['About','About','Identity','Identity','Typography','Applications','Identity','About'][i]))};
+}
+function normalize(raw){
+  const s={...fresh(),...B.normalize(raw)};
+  const x=raw.settings&&typeof raw.settings==='object'?raw.settings:{};
+  for(const k of ['sectionNav','header','footer','showRGB','showCMYK','showHex','showColorNames'])s.settings[k]=bool(x[k],settings[k]);
+  s.settings.format=choose(x.format,Object.keys(formats),settings.format);
+  s.settings.coverMotif=choose(x.coverMotif,['ring','bars','grid','none'],settings.coverMotif);
+  for(const [k,min,max] of [['margin',2,7],['headingScale',65,150],['bodyScale',65,140],['headingWeight',100,900],['bodyWeight',100,900],['tracking',-6,8],['leading',1,1.8],['logoScale',40,150],['clearspace',5,40],['minimumPrint',1,500],['minimumDigital',8,2000]])s.settings[k]=num(x[k],settings[k],min,max);
+  if(Array.isArray(raw.chapters))s.chapters=[...new Set(raw.chapters.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,30)).filter(Boolean))].slice(0,12);
+  if(Array.isArray(raw.extras))s.extras=raw.extras.slice(0,limits.extraColors).map((c,i)=>({name:str(c?.name,'Color '+(i+1),28),hex:hex(c?.hex,'#808080')}));
+  if(raw.pages!==undefined){if(!Array.isArray(raw.pages)||!raw.pages.length||raw.pages.length>limits.pages)throw Error('A document must contain 1–64 pages.');s.pages=raw.pages.map(normalizePage);}
+  for(const k of assetKeys)if(raw[k]){s[k]=B.validateAsset(raw[k],'logo');if(!s[k])throw Error('Invalid logo variant.');}
+  return s;
+}
+function book(kind){
+  const s=fresh();
+  if(kind==='blank')s.pages=[newPage('custom','About')];
+  if(kind==='complete'){
+    s.chapters=['About','Identity','Color','Typography','Applications','Campaigns'];
+    const sections=[
+      ['About',['cover','story','statement']],
+      ['Identity',['divider','construction','lockup','variants','minimum','usage']],
+      ['Color',['divider','palette','pairings']],
+      ['Typography',['divider','typeSpec','typeSpec','hierarchy']],
+      ['Applications',['divider','split','image','gallery','visual']],
+      ['Campaigns',['divider','campaign','closing']]
+    ];
+    s.pages=sections.flatMap(([chapter,types])=>types.map(t=>{const p=newPage(t,chapter);if(t==='divider'){p.label=chapter;p.heading=chapter+'.';}return p;}));
+    const specimens=s.pages.filter(p=>p.type==='typeSpec');specimens[0].label='Primary typeface';specimens[1].label='Secondary typeface';specimens[1].typeChoice='body';
+    s.settings.sectionNav=true;
+  }
+  return s;
+}
+function cmyk(h){const v=B.rgb(h).map(x=>x/255),k=1-Math.max(...v);return k>=.999999?[0,0,0,100]:[...v.map(x=>Math.round((1-x-k)/(1-k)*100)),Math.round(k*100)];}
+function colorList(s){return [...s.colors.map((hex,i)=>({name:s.colorNames[i]||B.roles[i],role:B.roles[i],hex})),...s.extras.map(c=>({...c,role:'Extended'}))];}
+function paletteCss(s){const used=new Set();return ':root {\n'+colorList(s).map((c,i)=>{let n=B.slug(c.name),base=n,j=2;while(used.has(n))n=base+'-'+j++;used.add(n);return '  --'+n+': '+c.hex+';';}).join('\n')+'\n}\n';}
+function paletteGpl(s){return 'GIMP Palette\nName: '+String(s.name).replace(/[\r\n]/g,' ')+'\nColumns: 5\n#\n'+colorList(s).map(c=>B.rgb(c.hex).join('\t')+'\t'+String(c.name).replace(/[\r\n]/g,' ')).join('\n')+'\n';}
+g.BrandKitStudio=Object.freeze({templates,formats,settings,limits,newPage,normalizePage,normalize,fresh,book,cmyk,colorList,paletteCss,paletteGpl});
+})(globalThis);

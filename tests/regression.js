@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const B=BrandKit;
+const B=BrandKit,A=BrandKitStudio;
 function expect(v,msg='Assertion failed'){if(!v)throw new Error(msg);}
 function throws(f){let failed=false;try{f();}catch{failed=true;}expect(failed);}
 const svg={name:'test.svg',data:'data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')};
@@ -22,6 +22,21 @@ const tests=[
 ['Unrecognized font signatures are rejected',()=>expect(!B.validateAsset({name:'f.ttf',data:'data:font/ttf;base64,'+btoa('fake font')},'font'))],
 ['Imported logo assets roundtrip',()=>{const a=B.fresh();a.primaryLogo=svg;expect(B.normalize(a).primaryLogo.data===svg.data);}],
 ['Invalid project asset is rejected',()=>{const a=B.fresh();a.primaryLogo={name:'x',data:'javascript:alert(1)'};throws(()=>B.normalize(a));}],
-['Export filename is safe',()=>expect(B.slug(' Aster & Loom / 2026 ')==='aster-loom-2026')]
+['Export filename is safe',()=>expect(B.slug(' Aster & Loom / 2026 ')==='aster-loom-2026')],
+['Studio adds 23 defined templates',()=>expect(Object.keys(A.templates).length===23)],
+['Legacy project upgrades to 8 pages',()=>expect(A.normalize(B.fresh()).pages.length===8)],
+['Complete starter contains 24 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===24&&s.chapters.length===6&&s.settings.sectionNav);}],
+['Blank starter contains one editable page',()=>expect(A.book('blank').pages.length===1)],
+['Page styles survive JSON roundtrip',()=>{let s=A.fresh();s.pages[0].heading='Hello';s.pages[0].background='custom';s.pages[0].customBg='#123456';s.pages[0].margin=6;s.pages[0].image1=svg;s.settings.format='a4';const n=A.normalize(JSON.parse(JSON.stringify(s)));expect(n.pages[0].heading==='Hello'&&n.pages[0].customBg==='#123456'&&n.pages[0].margin===6&&n.pages[0].image1.data===svg.data&&n.settings.format==='a4');}],
+['Invalid page type is rejected',()=>throws(()=>A.normalizePage({type:'<script>'}))],
+['Page settings are sanitized and clamped',()=>{const p=A.normalizePage({type:'split',headingScale:1000,margin:-10,customBg:'url(evil)',align:'evil'});expect(p.headingScale===150&&p.margin===0&&p.customBg==='#FFFFFF'&&p.align==='left');}],
+['Page count is bounded',()=>{let s=A.fresh();s.pages=[];throws(()=>A.normalize(s));s.pages=Array(65).fill(A.newPage());throws(()=>A.normalize(s));}],
+['Page image URLs cannot be remote',()=>throws(()=>A.normalizePage({type:'image',image1:{name:'x',data:'https://example.com/logo.svg'}}))],
+['CMYK conversion black and white',()=>expect(A.cmyk('#000000').join(',')==='0,0,0,100'&&A.cmyk('#FFFFFF').join(',')==='0,0,0,0')],
+['CSS token names are unique',()=>{let s=A.fresh();s.extras=[{name:s.colorNames[0],hex:'#123456'}];expect(A.paletteCss(s).includes('--persimmon-2: #123456'));}],
+['GPL palette contains all colors',()=>{let s=A.fresh();s.extras=[{name:'Sky',hex:'#123456'}];expect(A.paletteGpl(s).includes('18\t52\t86\tSky'));}],
+['Project normalizer bounds extended palette',()=>{let s=A.fresh();s.extras=Array(15).fill({name:'A',hex:'#123456'});expect(A.normalize(s).extras.length===10);}],
+['Font and logo variants remain in project',()=>{let s=A.fresh();s.markLogo=svg;s.monoLogo=svg;expect(A.normalize(s).markLogo.data===svg.data&&A.normalize(s).monoLogo.data===svg.data);}],
+['Invalid format and settings are normalized',()=>{let s=A.fresh();s.settings.format='url(evil)';s.settings.headingWeight=10000;expect(A.normalize(s).settings.format==='wide'&&A.normalize(s).settings.headingWeight===900);}]
 ];let passed=0;for(const [name,test] of tests){const li=document.createElement('li');try{test();passed++;li.textContent='PASS: '+name;}catch(e){li.textContent='FAIL: '+name+' — '+e.message;}document.getElementById('results').append(li);}document.getElementById('summary').textContent=passed+'/'+tests.length+' tests passed';document.documentElement.dataset.testResult=passed===tests.length?'pass':'fail';
 })();

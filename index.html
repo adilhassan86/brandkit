@@ -9,26 +9,29 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="styles.css">
 <script defer src="core.js"></script>
+<script defer src="studio.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="logo" href="./" aria-label="BrandKit home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>BrandKit<span class="beta">WORKSPACE</span></a>
+  <a class="logo" href="./" aria-label="BrandKit home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>BrandKit<span class="beta">STUDIO</span></a>
   <div class="header-actions">
     <span class="private"><i></i>Local workspace</span>
-    <button type="button" id="import" class="btn secondary">Import project</button>
+    <button type="button" id="undo" class="btn secondary small" title="Undo" aria-label="Undo">↶</button><button type="button" id="redo" class="btn secondary small" title="Redo" aria-label="Redo">↷</button><button type="button" id="import" class="btn secondary">Import project</button>
     <button type="button" id="export" class="btn secondary">Save project</button>
-    <button type="button" id="print" class="btn primary">Export PDF <span aria-hidden="true">↗</span></button>
+    <button type="button" id="print" class="btn primary">Export <span aria-hidden="true">↗</span></button>
     <input id="project-file" type="file" accept=".json,application/json" hidden>
   </div>
 </header>
 <main class="workspace">
   <aside class="editor" aria-label="Brand settings">
-    <div class="editor-heading"><div><p class="kicker">YOUR BRAND</p><h1>Identity setup</h1></div><button class="text-button" id="reset" type="button">Reset sample</button></div>
+    <div class="editor-heading"><div><p class="kicker">YOUR BRAND</p><h1>Brand studio</h1></div><div class="editor-actions"><button id="new-book" class="text-button" type="button">New book</button><button class="text-button" id="reset" type="button">Reset sample</button></div></div>
     <nav class="editor-tabs" aria-label="Settings sections">
       <button class="tab active" type="button" data-panel="identity" aria-pressed="true">Identity</button>
       <button class="tab" type="button" data-panel="visuals" aria-pressed="false">Visuals</button>
       <button class="tab" type="button" data-panel="voice" aria-pressed="false">Content</button>
+      <button class="tab" type="button" data-panel="design" aria-pressed="false">Design</button>
+      <button class="tab" type="button" data-panel="page-settings" aria-pressed="false">Page</button>
     </nav>
     <div class="editor-scroll">
       <section id="identity" class="settings-panel">
@@ -45,11 +48,11 @@
         <input type="file" id="primaryLogo" data-asset="primaryLogo" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
         <div class="asset-row"><div class="asset-preview dark" id="reverse-logo-preview"></div><div class="asset-info"><b>Reverse logo</b><small id="reverse-logo-name">Optional light version</small><div><button class="text-button" type="button" data-upload="reverseLogo">Upload</button> <button class="text-button muted" type="button" data-remove="reverseLogo" hidden>Remove</button></div></div></div>
         <input type="file" id="reverseLogo" data-asset="reverseLogo" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
-        <p class="hint">No artwork is uploaded to a server. The sample wordmark is replaced by your logo.</p>
+        <div id="variant-assets"></div><p class="hint">Files stay on your device. Upload your approved artwork for each logo variation.</p>
       </section>
       <section id="visuals" class="settings-panel" hidden>
-        <h2>Color system</h2><p class="hint">Set your five core colors. RGB, HEX and contrast values update automatically.</p>
-        <div id="color-fields"></div>
+        <h2>Color system</h2><p class="hint">Set core colors, then expand your campaign palette.</p>
+        <div id="color-fields"></div><div id="extra-colors"></div><button id="add-color" type="button" class="btn secondary small block-button">+ Add palette color</button>
         <div class="section-separator"></div>
         <h2>Typography</h2>
         <label>Heading typeface<input id="primaryFont" maxlength="55" list="fonts"></label>
@@ -72,15 +75,62 @@
         <label>Example headline<input id="headline" maxlength="65"></label>
         <label>Logo usage guidance<textarea id="logoGuidance" maxlength="260" rows="4"></textarea></label>
       </section>
+      <section id="design" class="settings-panel" hidden>
+        <h2>Document</h2>
+        <label>Page format<select id="format" data-setting="format"></select></label>
+        <label>Page margins <output id="margin-value"></output><input type="range" data-setting="margin" min="2" max="7" step=".25"></label>
+        <div class="check-group"><label><input type="checkbox" data-setting="header"> Page headers</label><label><input type="checkbox" data-setting="footer"> Page numbers &amp; footer</label><label><input type="checkbox" data-setting="sectionNav"> Chapter navigation</label></div>
+        <label>Chapters (comma separated)<textarea id="chapters" rows="2" maxlength="360"></textarea></label>
+        <label>Cover motif<select data-setting="coverMotif"><option value="ring">Ring</option><option value="bars">Diagonal bars</option><option value="grid">Grid</option><option value="none">None</option></select></label>
+        <div class="section-separator"></div><h2>Typography controls</h2>
+        <label>Heading scale <output id="headingScale-value"></output><input type="range" data-setting="headingScale" min="65" max="150" step="5"></label>
+        <label>Text scale <output id="bodyScale-value"></output><input type="range" data-setting="bodyScale" min="65" max="140" step="5"></label>
+        <div class="field-grid"><label>Heading weight<select data-setting="headingWeight"><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></label><label>Body weight<select data-setting="bodyWeight"><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option></select></label></div>
+        <label>Heading tracking <output id="tracking-value"></output><input type="range" data-setting="tracking" min="-6" max="8" step=".5"></label>
+        <label>Body line height <output id="leading-value"></output><input type="range" data-setting="leading" min="1" max="1.8" step=".05"></label>
+        <div class="section-separator"></div><h2>Logo specification</h2>
+        <label>Logo scale <output id="logoScale-value"></output><input type="range" data-setting="logoScale" min="40" max="150" step="5"></label>
+        <label>Clear space (% of mark area) <output id="clearspace-value"></output><input type="range" data-setting="clearspace" min="5" max="40" step="5"></label>
+        <div class="field-grid"><label>Min. print (mm)<input data-setting="minimumPrint" type="number" min="1" max="500"></label><label>Min. digital (px)<input data-setting="minimumDigital" type="number" min="8" max="2000"></label></div>
+        <div class="section-separator"></div><h2>Palette labels</h2>
+        <div class="check-group"><label><input type="checkbox" data-setting="showColorNames"> Color names</label><label><input type="checkbox" data-setting="showHex"> HEX</label><label><input type="checkbox" data-setting="showRGB"> RGB</label><label><input type="checkbox" data-setting="showCMYK"> Approx. CMYK</label></div>
+      </section>
+      <section id="page-settings" class="settings-panel" hidden>
+        <div class="page-inspector-heading"><div><h2>Selected page</h2><p id="selected-page-meta" class="hint"></p></div><button class="text-button" id="reset-page">Reset style</button></div>
+        <label>Page name<input data-page-field="label" maxlength="48"></label>
+        <div class="field-grid"><label>Template<select id="page-template" data-page-field="type"></select></label><label>Chapter<input data-page-field="chapter" list="chapter-list" maxlength="30"></label></div><datalist id="chapter-list"></datalist>
+        <label>Custom headline<input data-page-field="heading" maxlength="130" placeholder="Use template default"></label>
+        <label>Page copy<textarea data-page-field="body" rows="4" maxlength="700" placeholder="Use template default"></textarea></label>
+        <label>Caption / note<textarea data-page-field="caption" rows="2" maxlength="180"></textarea></label>
+        <div class="section-separator"></div><h2>Page appearance</h2>
+        <div class="field-grid"><label>Background<select data-page-field="background" class="color-choice"></select></label><label>Text color<select data-page-field="foreground" class="color-choice"></select></label></div>
+        <div class="field-grid"><label>Custom background<input type="color" data-page-field="customBg"></label><label>Custom text<input type="color" data-page-field="customFg"></label></div>
+        <div class="field-grid"><label>Alignment<select data-page-field="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Motif<select data-page-field="motif"><option value="auto">Default</option><option value="ring">Ring</option><option value="bars">Diagonal bars</option><option value="grid">Grid</option><option value="none">None</option></select></label></div>
+        <label>Margin override (0 = global)<output id="page-margin-value"></output><input data-page-field="margin" type="range" min="0" max="8" step=".5"></label>
+        <label>Heading scale <output id="page-headingScale-value"></output><input type="range" data-page-field="headingScale" min="65" max="150" step="5"></label>
+        <label>Text scale <output id="page-bodyScale-value"></output><input type="range" data-page-field="bodyScale" min="65" max="140" step="5"></label>
+        <label>Logo scale <output id="page-logoScale-value"></output><input type="range" data-page-field="logoScale" min="40" max="150" step="5"></label>
+        <div class="field-grid"><label>Header<select data-page-field="header"><option value="inherit">Global setting</option><option value="show">Show</option><option value="hide">Hide</option></select></label><label>Footer<select data-page-field="footer"><option value="inherit">Global setting</option><option value="show">Show</option><option value="hide">Hide</option></select></label></div>
+        <div class="section-separator"></div><h2>Assets &amp; composition</h2><p class="hint" id="template-hint">Image templates support locally uploaded artwork.</p>
+        <div class="field-grid"><label>Logo variant<select data-page-field="logoChoice"><option value="primary">Primary</option><option value="reverse">Reverse</option><option value="mark">Symbol</option><option value="mono">Monochrome</option></select></label><label>Type specimen<select data-page-field="typeChoice"><option value="heading">Heading</option><option value="body">Body</option></select></label></div>
+        <div class="field-grid"><label>Image layout<select data-page-field="layout"><option value="right">Image right</option><option value="left">Image left</option><option value="full">Full bleed</option></select></label><label>Image fit<select data-page-field="imageFit"><option value="cover">Cover</option><option value="contain">Contain</option></select></label></div>
+        <label>Image position<select data-page-field="imagePosition"><option>center</option><option>top</option><option>bottom</option><option>left</option><option>right</option></select></label>
+        <label>Image width <output id="page-imageWidth-value"></output><input type="range" data-page-field="imageWidth" min="30" max="70" step="5"></label>
+        <div id="page-assets"></div>
+      </section>
     </div>
     <div class="editor-footer" id="status" role="status" aria-live="polite">Changes appear in the preview as you edit.</div>
   </aside>
   <section class="preview-area" aria-label="Brand guidelines live preview">
     <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
-    <div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
-    <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span>16:9 landscape · 8 pages</span></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
+    <p id="overflow-warning" class="overflow-warning" hidden>Content may exceed the page. Reduce text scale, margins, or copy before exporting.</p><div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
+    <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
     <div class="preview-footer"><span>Print-ready layout · editable project file</span><a href="https://github.com/adilhassan86/brandkit" target="_blank" rel="noopener noreferrer">Open-source project ↗</a></div>
   </section>
 </main>
+<dialog id="new-dialog"><div class="dialog-heading"><div><p class="kicker">START A DOCUMENT</p><h2>New brand book</h2></div><button class="square" id="close-new" aria-label="Close">×</button></div><p class="hint">Choose the starting structure. Your current project can be saved first, or restored with Undo.</p><div class="book-options"><button class="btn secondary" data-book="blank"><b>Blank canvas</b><span>1 page · Build your own book</span></button><button class="btn secondary" data-book="quick"><b>Essential identity</b><span>8 pages · Core guidelines</span></button><button class="btn secondary" data-book="complete"><b>Complete brand book</b><span>24 pages · Strategy, identity, type, applications &amp; campaigns</span></button></div></dialog>
+<dialog id="add-dialog"><div class="dialog-heading"><div><p class="kicker">PAGE LIBRARY</p><h2>Add a page</h2></div><button class="square" id="close-add" aria-label="Close">×</button></div><p class="hint">Choose a layout, then style and populate it in the Page inspector.</p><div id="template-library"></div></dialog>
+<dialog id="export-dialog"><div class="dialog-heading"><h2>Export document</h2><button class="square" id="close-export" aria-label="Close">×</button></div><label>Page selection<select id="print-range"><option value="all">All pages</option><option value="current">Current page</option></select></label><button id="pdf-export" class="btn primary block-button">Print / Save as PDF</button><button id="html-export" class="btn secondary block-button">Download standalone HTML book</button><p class="hint">Choose Save as PDF and enable background graphics in your print dialog.</p><div class="section-separator"></div><h2>Design tokens</h2><div class="export-options"><button class="btn secondary" id="css-export">CSS variables</button><button class="btn secondary" id="gpl-export">GIMP palette (.gpl)</button><button class="btn secondary" id="json-export">Palette JSON</button></div></dialog>
+<style id="print-format"></style>
 </body>
 </html>

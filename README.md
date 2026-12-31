@@ -1,16 +1,19 @@
-# BrandKit
+# BrandKit Studio
 
-A free, open-source brand guidelines generator for designers and small teams. Build a coherent brand book right in your browser, using your own logo assets, color system, typography, and brand story.
+[Open the live editor](https://adilhassan86.github.io/brandkit/)
 
-## What it does
+BrandKit is a free, open-source brand-book editor for designers and small teams. Create real visual identity manuals directly in a browser, without an account or a server upload.
 
-- Generates eight 16:9 landscape guideline pages in real time: cover, brand story, logo system, color palette, typography, visual language, logo usage, and voice/contact.
-- Supports primary and reverse SVG, PNG, JPEG, and WebP logos.
-- Supports installed fonts or locally uploaded TTF, OTF, WOFF, and WOFF2 fonts (subject to browser support and font licensing).
-- Provides named HEX and RGB colors and evaluates the ink/paper contrast ratio.
-- Saves editable project JSON, including uploaded assets, and reopens it later.
-- Exports a landscape document using your browser's **Print → Save as PDF** dialog. Enable background graphics if your print dialog requires it.
-- Processes project data entirely on-device. No account, analytics, upload endpoint, or paid API.
+## Studio v2
+
+- Create a blank document, an 8-page essentials kit, or a 24-page complete book. Add up to 64 pages from 23 editorial templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial and closing pages.
+- Add, duplicate, reorder by dragging or buttons, delete, and preview pages in an overview. Undo and redo recent changes.
+- Use 16:9, 4:3, A4 landscape, or square formats. Set global margins, header/footer visibility, chapter navigation, type scale, weight, letter spacing, line height, logo scale and sizing guidance.
+- Override a page's headline, copy, caption, background/text color, type and logo scale, margin, alignment, header/footer and motif. Image templates support local artwork, cover/contain, placement, width and split/full-bleed layouts.
+- Upload primary, reverse, symbol and monochrome logos. Use local SVG, PNG, JPEG, or WebP artwork and local TTF, OTF, WOFF or WOFF2 fonts.
+- Set five core colors and up to ten extended colors. Show HEX, RGB, optional approximate CMYK and contrast ratios. Download CSS variables, GIMP palette and palette JSON.
+- Export the current page or the entire book to PDF via the browser print dialog, or download a self-contained HTML book.
+- Save and reopen an editable project JSON (including uploaded artwork and fonts); v1 files remain compatible.
 
 ## Run locally
 
@@ -20,26 +23,27 @@ cd brandkit
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000 in a current browser. There is no build step or runtime package dependency.
+Open http://localhost:8000. There is no build step or package dependency.
 
-## Usage
+## Workflow
 
-1. Enter brand details and upload approved primary and reverse logos.
-2. Set the five palette colors and typography (upload a font only if you have appropriate rights).
-3. Replace the sample brand story, mission, voice, tagline, and logo rules.
-4. Review every page in the navigator. Export your project JSON so it remains editable in BrandKit.
-5. Select Export PDF and choose Save as PDF in your browser print dialog. Inspect the resulting PDF before distribution.
+1. Choose **New book** to begin with a complete book, essential kit or empty document.
+2. Set brand info, logo variations, colors and typefaces; upload assets you own or are authorized to use.
+3. In **Design**, set the overall document format, margins, typography and chapter system.
+4. Add a page from the template library and use the **Page** inspector to tune its content and composition. Drag page buttons to reorder or use the Move controls.
+5. Save the editable project JSON as a working file. Export all pages or the current page. In the PDF dialog select Save as PDF and enable background graphics.
+6. Review every page at full size and inspect the exported file before delivery.
 
-The sample identity is an illustrative fictional project. The document has fixed templates and eight pages; it is not a free-form Illustrator replacement. PDF output is a presentation document, not a guaranteed editable vector PDF or a prepress-ready CMYK file. Exact print rendering and font embedding vary by browser. Uploaded assets are included in exported JSON; treat those project files as private when they contain client material.
+## Limitations
 
-## Testing
+The editor uses responsive editorial templates rather than a free-form vector canvas. Construction grids and logo spacing diagrams are illustrative; place your own approved blueprint where exact geometry matters. Logo-size settings are documentation values, not a measurement of the uploaded artwork. Browser PDF output is not a certified CMYK/prepress file or native editable Illustrator document. Font weights depend on the installed/uploaded font; a single uploaded face may be synthesized by the browser. Very long copy, large type, or narrow layout choices can overflow; reduce text or adjust the page. Asset limits are 3 MB per artwork/font and 96 MB for saved/imported projects. Keep project and standalone HTML exports private when they contain client material or restricted fonts.
 
-Open `/tests/` on the local server to run the browser regression tests for color math, schema validation and asset handling.
+## Tests
+
+Open [/tests/](https://adilhassan86.github.io/brandkit/tests/) in a browser. Regression tests cover v1 compatibility, page normalization, asset validation, color math, palette export and template limits.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Issues and focused pull requests are welcome. See [SECURITY.md](SECURITY.md) for security scope.
-
-## License
+Read [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md). Contributions through issues and focused pull requests are welcome.
 
 MIT — [LICENSE](LICENSE).
