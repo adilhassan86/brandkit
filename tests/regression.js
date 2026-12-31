@@ -33,7 +33,7 @@ const tests=[
 ['Page count is bounded',()=>{let s=A.fresh();s.pages=[];throws(()=>A.normalize(s));s.pages=Array(65).fill(A.newPage());throws(()=>A.normalize(s));}],
 ['Page image URLs cannot be remote',()=>throws(()=>A.normalizePage({type:'image',image1:{name:'x',data:'https://example.com/logo.svg'}}))],
 ['CMYK conversion black and white',()=>expect(A.cmyk('#000000').join(',')==='0,0,0,100'&&A.cmyk('#FFFFFF').join(',')==='0,0,0,0')],
-['CSS token names are unique',()=>{let s=A.fresh();s.extras=[{name:s.colorNames[0],hex:'#123456'}];expect(A.paletteCss(s).includes('--persimmon-2: #123456'));}],
+['CSS token names are unique',()=>{let s=A.fresh();s.extras=[{name:s.colorNames[0],hex:'#123456'}];expect(A.paletteCss(s).includes('--'+B.slug(s.colorNames[0])+'-2: #123456'));}],
 ['GPL palette contains all colors',()=>{let s=A.fresh();s.extras=[{name:'Sky',hex:'#123456'}];expect(A.paletteGpl(s).includes('18\t52\t86\tSky'));}],
 ['Project normalizer bounds extended palette',()=>{let s=A.fresh();s.extras=Array(15).fill({name:'A',hex:'#123456'});expect(A.normalize(s).extras.length===10);}],
 ['Font and logo variants remain in project',()=>{let s=A.fresh();s.markLogo=svg;s.monoLogo=svg;expect(A.normalize(s).markLogo.data===svg.data&&A.normalize(s).monoLogo.data===svg.data);}],

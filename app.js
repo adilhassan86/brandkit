@@ -242,7 +242,7 @@
       const fonts=[['headingFile','BrandKitHeading'],['bodyFile','BrandKitBody']].filter(([k])=>state[k]).map(([k,n])=>'@font-face{font-family:'+n+';src:url("'+state[k].data+'");}').join('\n');
       const print=$('print-format').textContent;
       const content=$('document').outerHTML.replace(' tabindex="0"','');
-      const doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;;img-src data:;font-src data:"><title>'+brand()+' · Brand guidelines</title><style>'+css+'\n'+fonts+'\n'+print+'\n@media screen{body{padding:20px;background:#181a17}.document{max-width:1200px;margin:auto}.sheet-frame{margin:0 0 18px}}</style></head><body>'+content+'</body></html>';
+      const doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;;img-src data:;font-src data:"><title>'+brand()+' · Brand guidelines</title><style>'+css+'\n'+fonts+'\n'+print+'\n@media screen{body{padding:20px;background:#F5F5F5}.document{max-width:1200px;margin:auto}.sheet-frame{margin:0 0 18px}}</style></head><body>'+content+'</body></html>';
       download(B.slug(state.name)+'-brand-book.html',doc,'text/html');status('Standalone HTML book download started. Assets are included; share carefully.');
     }catch(e){status('HTML export failed: '+e.message,true);}finally{render();}
   }
