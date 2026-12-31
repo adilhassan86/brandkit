@@ -8,7 +8,10 @@
   const pageHeading=(fallback='')=>pageText('heading',fallback);
   const brand=()=>text('name','Untitled brand');
   function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
-  function fontStack(name,fallback){const safe=String(name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim();return safe?'"'+safe+'", '+fallback:fallback;}
+  const displayName='Druk Wide Medium';
+  let drukAvailable=false;
+  const effectiveHeading=()=>state.primaryFont===displayName&&!state.headingFile&&!drukAvailable?'Inter':state.primaryFont;
+  function fontStack(name,fallback){if(name===displayName)return '"Druk Wide Medium", Inter, sans-serif';const safe=String(name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim();return safe?'"'+safe+'", '+fallback:fallback;}
   function logo(asset,options={}){
     const choice=asset==='reverse'?(state.reverseLogo||state.primaryLogo):asset==='mark'?(state.markLogo||state.primaryLogo):asset==='mono'?(state.monoLogo||state.primaryLogo):state.primaryLogo;
     return choice?'<img class="logo-image" src="'+esc(choice.data)+'" alt="'+brand()+' logo">':'<span class="mock-wordmark">'+brand()+'</span>';
@@ -25,7 +28,7 @@
     const st=state.settings, f=A.formats[st.format];
     const baseBg=['cover','campaign','divider','closing'].includes(p.type)?state.colors[0]:state.colors[3];
     const bg=resolveColor(p.background,p.customBg,baseBg),fg=resolveColor(p.foreground,p.customFg,p.background==='auto'&&baseBg===state.colors[3]?state.colors[2]:B.ink(bg));
-    const margin=p.margin||st.margin, head=(st.headingScale*p.headingScale/10000)*(state.primaryFont==='Unbounded'&&!state.headingFile ? .84 : 1), body=(st.bodyScale*p.bodyScale/10000), scale=st.logoScale*p.logoScale/10000;
+    const margin=p.margin||st.margin, head=(st.headingScale*p.headingScale/10000)*(state.headingFile ? 1 : state.primaryFont===displayName ? (drukAvailable ? .78 : .94) : state.primaryFont==='Unbounded' ? .84 : 1), body=(st.bodyScale*p.bodyScale/10000), scale=st.logoScale*p.logoScale/10000;
     const header=p.header==='show'||(p.header==='inherit'&&st.header),footer=p.footer==='show'||(p.footer==='inherit'&&st.footer);
     const nav=st.sectionNav&&state.chapters.length?'<nav class="sheet-chapters" aria-label="Chapters">'+state.chapters.map(c=>'<span class="'+(c===p.chapter?'selected':'')+'">'+esc(c)+'</span>').join('')+'</nav>':'';
     const cls=p.type==='cover'?'cover':p.type==='split'&&p.layout==='full'?'full-split':p.type==='image'&&p.layout==='full'?'full-image':'';
@@ -60,7 +63,7 @@
     return title('Color palette.')+'<div class="swatches '+(colors.length>10?'swatch-dense':colors.length>5?'swatch-multi':'')+'">'+swatches+'</div><div class="palette-note"><p class="small-copy">'+pageCopy(st.showCMYK?'*CMYK is an approximate mathematical conversion; confirm with your print provider.':'Use the primary color for recognition and the neutral pairing for legible communication.')+'</p><div><span class="label-copy">Ink on paper</span><p class="body-copy" style="font-weight:700">'+ratio.toFixed(2)+':1</p></div></div>';
   }
   function typography(){
-    return title('Typography.')+'<div class="typography-grid"><div class="type-tile heading-spec"><span class="label-copy">Primary · display</span><div class="specimen">Aa</div><h3>'+text('primaryFont','Heading typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div><div class="type-tile body-spec"><span class="label-copy">Secondary · text</span><div class="specimen">Aa</div><h3>'+text('secondaryFont','Body typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div></div><p class="small-copy type-footer">'+pageCopy('Use the display typeface for headlines and hierarchy. Use the secondary typeface for supporting information and longer passages.')+'</p>';
+    return title('Typography.')+'<div class="typography-grid"><div class="type-tile heading-spec"><span class="label-copy">Primary · display</span><div class="specimen">Aa</div><h3>'+esc(effectiveHeading()||'Heading typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div><div class="type-tile body-spec"><span class="label-copy">Secondary · text</span><div class="specimen">Aa</div><h3>'+text('secondaryFont','Body typeface')+'</h3><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p></div></div><p class="small-copy type-footer">'+pageCopy('Use the display typeface for headlines and hierarchy. Use the secondary typeface for supporting information and longer passages.')+'</p>';
   }
   function graphics(){
     return title('Visual language.')+'<div class="graphic-grid"><div class="poster"><div class="logo-display">'+contextualLogo(state.colors[0])+'</div><h3>'+text('headline','Your example headline.')+'</h3><span class="label-copy">'+text('tagline','')+'</span><div class="poster-shape" aria-hidden="true"></div></div><div class="graphic-right"><div class="card-example"><div class="logo-display">'+darkLogo()+'</div><p class="small-copy">'+text('contact','Contact information')+'</p></div><div class="pattern-example"><div class="pattern" aria-hidden="true"></div><p class="label-copy">Graphic motif<br>Color + form</p></div></div></div><p class="small-copy" style="margin-top:1.2cqw">'+pageCopy('Illustrative applications: campaign layout, stationery and a geometric brand motif.')+'</p>';
@@ -81,7 +84,7 @@
   function lockup(){return '<div class="showcase-lockup">'+logo(spec().logoChoice)+'</div><p class="small-copy">'+pageCopy(spec().heading||spec().label)+'</p>';}
   function variants(){return title('Logo variations.')+'<div class="variants-grid">'+[['primary','Primary'],['reverse','Reverse'],['mark','Symbol'],['mono','Monochrome']].map(([k,n],i)=>'<div class="variant-box variant-'+i+'"><span class="label-copy">'+n+'</span><div>'+logo(k)+'</div><span class="small-copy">'+(state[{primary:'primaryLogo',reverse:'reverseLogo',mark:'markLogo',mono:'monoLogo'}[k]]?'Approved artwork':'Fallback preview')+'</span></div>').join('')+'</div>';}
   function minimum(){return title('Clear space & size.')+'<div class="construction-grid"><div class="clearspace-diagram grid-mark"><div class="clearspace-inner" style="padding:'+state.settings.clearspace/2+'%">'+logo(spec().logoChoice)+'</div></div><div class="minimum-copy"><p class="label-copy">Clear space specification</p><h3 class="editorial-sub">'+state.settings.clearspace+'%</h3><p class="small-copy">Illustrative proportional spacing. Confirm against your approved logo grid.</p><p class="label-copy">Minimum print / digital</p><h3 class="editorial-sub">'+state.settings.minimumPrint+' mm / '+state.settings.minimumDigital+' px</h3><p class="small-copy">'+pageCopy('Scale proportionally and use approved artwork.')+'</p></div></div>';}
-  function typeSpec(){const h=spec().typeChoice==='heading',font=h?state.primaryFont:state.secondaryFont;return '<div class="single-type '+(h?'heading-spec':'body-spec')+'"><p class="label-copy">'+(h?'Primary typeface':'Secondary typeface')+'</p><h2>'+pageHeading(font)+'</h2><div class="single-type-grid"><span class="giant-aa">Aa</span><div><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p><p class="small-copy">'+pageCopy('Use this typeface consistently across applications.')+'</p></div></div></div>';}
+  function typeSpec(){const h=spec().typeChoice==='heading',font=h?effectiveHeading():state.secondaryFont;return '<div class="single-type '+(h?'heading-spec':'body-spec')+'"><p class="label-copy">'+(h?'Primary typeface':'Secondary typeface')+'</p><h2>'+pageHeading(font)+'</h2><div class="single-type-grid"><span class="giant-aa">Aa</span><div><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p><p class="small-copy">'+pageCopy('Use this typeface consistently across applications.')+'</p></div></div></div>';}
   function hierarchy(){return title('Typography hierarchy.')+'<div class="hierarchy"><div><span class="label-copy">Display</span><h1>'+pageHeading(state.headline)+'</h1></div><div><span class="label-copy">Subheading</span><h2>'+text('tagline')+'</h2></div><div><span class="label-copy">Body copy</span><p class="body-copy">'+pageCopy(state.story)+'</p></div></div>';}
   function pairings(){return title('Color combinations.')+'<div class="pairings-grid">'+[[0,3],[1,2],[2,0],[3,2],[4,2],[0,2]].map(([bg,fg])=>{const a=state.colors[bg],b=state.colors[fg],ratio=B.contrast(a,b);return '<div class="pairing" style="background:'+a+';color:'+b+'"><strong>Aa</strong><span>'+a+' / '+b+'</span><span>'+ratio.toFixed(1)+':1 '+(ratio>=4.5?'Normal text':ratio>=3?'Large text':'Low contrast')+'</span></div>';}).join('')+'</div><p class="small-copy">'+pageCopy('Contrast ratios are calculated from the selected HEX colors.')+'</p>';}
   function split(){const p=spec();return '<div class="split-layout image-'+p.layout+'">'+imageBox()+'<div class="split-copy"><p class="label-copy">'+esc(p.chapter||p.label)+'</p><h2>'+pageHeading('Show it in context.')+'</h2><p class="body-copy">'+pageCopy('Describe the application or campaign.')+'</p></div></div>';}
@@ -180,7 +183,7 @@
       document.querySelector('[data-remove="'+key+'"]').hidden=!asset;
     }
     for(const [key,id,kind] of [['headingFile','heading','heading'],['bodyFile','body','body']]){
-      const file=state[key];$(id+'-font-status').textContent=file?(fontLoadResult[kind]?file.name:'Pending or unsupported font'):'No local font file';
+      const file=state[key];$(id+'-font-status').textContent=file?(fontLoadResult[kind]?file.name:'Pending or unsupported font'):kind==='heading'&&state.primaryFont===displayName?(drukAvailable?'Druk Wide Medium active on this device':'Using Inter. Install Druk Wide Medium and reload to preview it.'):'No local font file';
       document.querySelector('[data-remove="'+key+'"]').hidden=!file;
     }
   }
@@ -326,7 +329,7 @@
   }
   function templatePreviews(){
     const lib=$('template-library'),saved=state;
-    try{state=A.fresh();lib.style.cssText=$('document').style.cssText;lib.style.setProperty('--head-font','Unbounded, sans-serif');lib.style.setProperty('--body-font','Inter, sans-serif');['primary','secondary','ink','paper','accent'].forEach((n,i)=>{lib.style.setProperty('--'+n,state.colors[i]);lib.style.setProperty('--on-'+n,B.ink(state.colors[i]));});[...lib.querySelectorAll('.template-card')].forEach(b=>{const preview=b.querySelector('.template-preview');if(preview)preview.innerHTML='<div class="sheet-frame">'+page(1,A.newPage(b.dataset.type))+'</div>';});}finally{state=saved;renderingPage=null;}
+    try{state=A.fresh();lib.style.cssText=$('document').style.cssText;lib.style.setProperty('--head-font','"Druk Wide Medium", Inter, sans-serif');lib.style.setProperty('--body-font','Inter, sans-serif');['primary','secondary','ink','paper','accent'].forEach((n,i)=>{lib.style.setProperty('--'+n,state.colors[i]);lib.style.setProperty('--on-'+n,B.ink(state.colors[i]));});[...lib.querySelectorAll('.template-card')].forEach(b=>{const preview=b.querySelector('.template-preview');if(preview)preview.innerHTML='<div class="sheet-frame">'+page(1,A.newPage(b.dataset.type))+'</div>';});}finally{state=saved;renderingPage=null;}
   }
   function initStudio(){
     $('variant-assets').innerHTML=[['markLogo','mark','Logo symbol'],['monoLogo','mono','Monochrome logo']].map(([key,id,label])=>'<div class="asset-row"><div class="asset-preview" id="'+id+'-logo-preview"></div><div class="asset-info"><b>'+label+'</b><small id="'+id+'-logo-name"></small><button class="text-button" type="button" data-upload="'+key+'">Upload</button> <button class="text-button muted" type="button" data-remove="'+key+'" hidden>Remove</button></div></div><input hidden type="file" id="'+key+'" data-asset="'+key+'" accept=".svg,.png,.jpg,.jpeg,.webp">').join('');
@@ -399,4 +402,7 @@
   window.addEventListener('beforeprint',()=>{if(!$('document').classList.contains('printing'))render('all');});
   window.addEventListener('afterprint',()=>render());
   initColorFields();initPageList();syncForm();render();record();
+  document.fonts.load('700 24px "Druk Wide Medium"').then(faces=>{
+    if(faces.length){drukAvailable=true;render();}
+  }).catch(()=>{ /* Inter is bundled for devices without Druk. */ });
 })();

@@ -258,7 +258,7 @@ dialog::backdrop{background:#17244F65;backdrop-filter:blur(3px)}
 .sheet.cover .cover-title{line-height:1.03}
 .timeline{display:none}
 @media screen{
-.logo,.editor-heading h1,.preview-top h2,.dialog-heading h2,.contact-header b{font-family:Unbounded,Inter,sans-serif;font-weight:700;letter-spacing:-.045em}
+.logo,.editor-heading h1,.preview-top h2,.dialog-heading h2,.contact-header b{font-family:"Druk Wide Medium",Inter,sans-serif;font-weight:700;letter-spacing:-.025em}
 .logo{font-size:21px}
 .beta,.kicker{font:700 10px Inter,sans-serif;letter-spacing:.15em}
 .editor-heading h1{font-size:19px}
@@ -337,3 +337,12 @@ button:active:not(:disabled){transform:scale(.97)}
 .sheet.cover .cover-title{font-weight:var(--head-weight,700)}
 .sheet .mock-wordmark{letter-spacing:-.025em;line-height:1.04;font-weight:700}
 .sheet .cover-logo .mock-wordmark{font-size:2.65cqw}
+
+/* Resolve the installed face without distributing proprietary font data. */
+@font-face{
+  font-family:"Druk Wide Medium";
+  src:local("DrukWide-Medium"),local("Druk Wide Medium"),local("DrukWideTrial-Medium"),local("Druk Wide Medium Trial");
+  font-weight:100 900;
+  font-display:swap;
+}
+.logo,.editor-heading h1,.preview-top h2,.dialog-heading h2,.contact-header b{font-synthesis:none}

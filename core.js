@@ -5,7 +5,7 @@
   const limits = { logo: 10 * 1024 * 1024, font: 5 * 1024 * 1024, project: 18 * 1024 * 1024 };
   const sample = Object.freeze({
     schema:1, name:'Aster & Loom', tagline:'Made with intention.', industry:'Independent design studio', version:'1.0', designer:'Brand identity team', contact:'hello@example.com',
-    primaryFont:'Unbounded', secondaryFont:'Inter',
+    primaryFont:'Druk Wide Medium', secondaryFont:'Inter',
     colors:['#0640F5','#B4FF00','#121212','#F5F5F5','#CAB9FF'],
     colorNames:['Electric Blue','Acid Lime','Carbon Black','Cloud White','Lilac'],
     story:'Aster & Loom is an independent creative studio bringing clarity, warmth, and character to everyday experiences. Our identity balances expressive forms with a purposeful, understated approach.',
