@@ -252,3 +252,83 @@ dialog::backdrop{background:#17244F65;backdrop-filter:blur(3px)}
   .editor-tabs .tab{font-size:11px}
 }
 @media print{html,body{background:white!important}.sheet-frame{box-shadow:none!important}}
+
+/* Studio 2.3 — portfolio typography and responsive workspace */
+:root{font-family:Inter,Arial,sans-serif}
+.sheet.cover .cover-title{line-height:1.03}
+.timeline{display:none}
+@media screen{
+.logo,.editor-heading h1,.preview-top h2,.dialog-heading h2,.contact-header b{font-family:Unbounded,Inter,sans-serif;font-weight:700;letter-spacing:-.045em}
+.logo{font-size:21px}
+.beta,.kicker{font:700 10px Inter,sans-serif;letter-spacing:.15em}
+.editor-heading h1{font-size:19px}
+.preview-top h2{font-size:clamp(20px,2vw,32px);line-height:1.14}
+.preview-top>div:first-child{min-width:0}
+.editor-tabs .tab{font-size:10.5px;padding:12px 2px}
+.editor-scroll{padding-top:29px}
+.settings-panel>label,.settings-panel>.field-grid>label{margin-bottom:19px}
+.field-grid{gap:14px}
+.editor .settings-panel h2{letter-spacing:.12em;margin-bottom:19px}
+.editor .settings-panel input:not([type=range]):not([type=checkbox]):not([type=color]),.editor textarea,.editor select{border-radius:12px;transition:background .2s,border-color .2s,box-shadow .2s}
+.editor :is(input,textarea,select):focus-visible{outline:none;border-color:#0640f5;box-shadow:0 0 0 4px #0640f514;background:white}
+.preview-controls{gap:8px}
+.preview-area{gap:24px}
+.canvas-wrap{position:relative;isolation:isolate;border-radius:21px;padding:clamp(16px,2.1vw,38px);background:radial-gradient(360px circle at var(--mx,15%) var(--my,5%),#c3d3ff95,transparent),radial-gradient(#cdd5e8 .85px,transparent 1px) 0 0/14px 14px,#f5f7fc;border-color:#e0e6f1}
+.canvas-wrap::before,.canvas-wrap::after{content:"";position:absolute;width:13px;height:13px;border:solid #0640f5;pointer-events:none}
+.canvas-wrap::before{left:11px;top:11px;border-width:2px 0 0 2px;border-radius:10px 0 0}
+.canvas-wrap::after{right:11px;bottom:11px;border-width:0 2px 2px 0;border-radius:0 0 10px}
+.canvas-wrap .sheet-frame{box-shadow:0 9px 24px #12347719,0 1px 3px #182c5310}
+.timeline{display:flex;align-items:center;gap:18px;margin-top:-11px;min-height:22px}
+#now-viewing{max-width:40%;font-size:12px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#scrub{flex:1;min-width:0;width:auto;appearance:none;height:22px;padding:0;border:0;margin:0;background:linear-gradient(to right,#0640f5 var(--progress),#e5e9f2 var(--progress)) center/100% 3px no-repeat;cursor:ew-resize}
+#scrub::-webkit-slider-thumb{appearance:none;border-radius:50%;background:#b4ff00;border:3px solid #0640f5;width:15px;height:15px}
+#scrub::-moz-range-thumb{background:#b4ff00;border:3px solid #0640f5;border-radius:50%;width:10px;height:10px}
+.contact-sheet{padding-top:22px;border-top:1px solid #e7eaf1}
+.contact-header{margin-bottom:16px}
+.page-toolbar,.page-list{gap:9px}
+.page-toolbar{margin-bottom:14px}
+.page-button{padding:9px 15px 9px 9px}
+#focus-view[aria-pressed=true]{color:#fff;background:#0640f5}
+body.focused :is(.editor,.contact-sheet,.preview-footer,.topbar){display:none}
+body.focused .workspace{display:block}
+body.focused .preview-area{max-width:1500px;margin:auto;padding:20px;gap:18px}
+body.focused .preview-top{position:sticky;top:0;z-index:5;background:white;padding:10px 0}
+body.focused .canvas-wrap{padding:14px}
+body.focused #document:not(.overview){max-width:calc((100dvh - 190px) * var(--view-ratio,1.77778))}
+}
+@media screen and (min-width:1150px){
+.workspace{grid-template-columns:clamp(368px,26vw,420px) minmax(0,1fr)}
+.editor-heading,.editor-scroll{padding-inline:26px}
+.editor-heading{padding-block:30px 22px}
+.editor-tabs{margin-inline:24px}
+.preview-area{padding:32px clamp(32px,3.2vw,68px)}
+}
+@media screen and (max-width:1149px){
+.preview-top{flex-wrap:wrap}
+.preview-controls{flex-wrap:wrap}
+.editor-heading h1{font-size:16px}
+.editor-tabs .tab{font-size:10px}
+}
+@media screen and (max-width:720px){
+.preview-area{gap:17px}
+.preview-top{gap:12px}
+.preview-controls{gap:6px}
+.preview-controls .btn{padding:8px 11px}
+.canvas-wrap{padding:9px;border-radius:12px}
+.canvas-wrap::after,.canvas-wrap::before{display:none}
+.timeline{margin-top:-4px}
+.contact-sheet{padding-top:15px}
+.logo{font-size:18px}
+.page-list,.page-toolbar{gap:6px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+button,.mark{transition:transform .18s,box-shadow .18s,background-color .18s,color .18s}
+button:active:not(:disabled){transform:scale(.97)}
+.logo:hover .mark{transform:rotate(-9deg)}
+.settings-panel:not([hidden]),dialog[open]{animation:arrive .2s ease-out}
+@keyframes arrive{from{opacity:.5;transform:translateY(5px)}}
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference){
+:is(.btn,.page-button,.square,.template-card,.book-options button,.text-button):hover:not(:disabled){transform:translateY(-2px);box-shadow:0 5px 14px #173e931c}
+}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}

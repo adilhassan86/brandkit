@@ -7,11 +7,17 @@
 <meta name="description" content="Create polished, editable brand guidelines locally in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>BrandKit — Brand Guidelines Generator</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.2.0">
-<link rel="stylesheet" href="styles.css?v=2.2.0">
-<script defer src="core.js?v=2.2.0"></script>
-<script defer src="studio.js?v=2.2.0"></script>
-<script defer src="app.js?v=2.2.0"></script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.3.0">
+<link rel="stylesheet" href="fonts/inter-400.woff.css">
+<link rel="stylesheet" href="fonts/inter-600.woff.css">
+<link rel="stylesheet" href="fonts/inter-700.woff.css">
+<link rel="stylesheet" href="fonts/unbounded-500.woff.css">
+<link rel="stylesheet" href="fonts/unbounded-700.woff.css">
+<link rel="stylesheet" href="fonts/unbounded-900.woff.css">
+<link rel="stylesheet" href="styles.css?v=2.3.0">
+<script defer src="core.js?v=2.3.0"></script>
+<script defer src="studio.js?v=2.3.0"></script>
+<script defer src="app.js?v=2.3.0"></script>
 </head>
 <body>
 <header class="topbar">
@@ -62,7 +68,7 @@
         <label>Body typeface<input id="secondaryFont" maxlength="55" list="fonts"></label>
         <div class="font-row"><button class="btn secondary small" type="button" data-upload="bodyFile">Upload font file</button><button class="text-button muted" type="button" data-remove="bodyFile" hidden>Remove</button><small id="body-font-status"></small></div>
         <input type="file" id="bodyFile" data-asset="bodyFile" accept=".ttf,.otf,.woff,.woff2" hidden>
-        <datalist id="fonts"><option>Arial</option><option>Helvetica</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option></datalist>
+        <datalist id="fonts"><option>Unbounded</option><option>Inter</option><option>Arial</option><option>Helvetica</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option></datalist>
         <p class="hint">An installed typeface or uploaded font is needed for accurate previews. Upload fonts only if you have permission to use them.</p>
       </section>
       <section id="voice" class="settings-panel" hidden>
@@ -135,8 +141,9 @@
     <div class="editor-footer" id="status" role="status" aria-live="polite">Changes appear in the preview as you edit.</div>
   </aside>
   <section class="preview-area" aria-label="Brand guidelines live preview">
-    <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button class="btn secondary small" id="top-overview" aria-pressed="false">Overview</button><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
+    <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button class="btn secondary small" id="top-overview" aria-pressed="false">Overview</button><button id="focus-view" class="btn secondary small" title="Focus view (F)" aria-pressed="false">Focus</button><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
     <p id="overflow-warning" class="overflow-warning" hidden>Content may exceed the page. Reduce text scale, margins, or copy before exporting.</p><div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
+    <div class="timeline"><span id="now-viewing"></span><input type="range" min="1" id="scrub" aria-label="Go to page"></div>
     <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
     <div class="preview-footer"><span>Print-ready layout · editable project file</span><a href="https://github.com/adilhassan86/brandkit" target="_blank" rel="noopener noreferrer">Open-source project ↗</a></div>
   </section>
