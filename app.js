@@ -129,7 +129,7 @@
     }else if(t==='wall'){
       content='<div class="ap-poster">'+(asset||mark+'<b>'+pageText('printName',state.headline||state.tagline)+'</b><div class="ap-orbit"></div><small>'+details+'</small>')+'</div>';
     }else if(t==='card'){
-      content='<div class="ap-card">'+(asset||mark+'<div><b>'+person+'</b><small>'+details+'</small></div><i></i>')+'</div>';
+      content='<div class="ap-stationery">'+(asset||mark+'<div><b>'+person+'</b><small>'+details+'</small></div><i></i>')+'</div>';
     }else if(t==='phone'){
       content='<div class="ap-mobile"><div class="ap-clock">9:41</div><div class="ap-icon">'+(asset||mark)+'</div><b>'+name+'</b><div class="ap-dock"><i></i><i></i><i></i><i></i></div></div>';
     }else{
@@ -139,7 +139,7 @@
       const src=asset||graphic;
       const url=a?.data||({reverse:state.reverseLogo,mark:state.markLogo,mono:state.monoLogo}[p.logoChoice]||state.primaryLogo)?.data;
       const print=tone!=='original'&&url?'<div class="ap-mask" style="mask-image:url(&quot;'+esc(url)+'&quot;)"></div>':src;
-      content='<div class="ap-print" style="--dx:'+p.printX+'%;--dy:'+p.printY+'%;--zoom:'+p.printSize/100+';color:'+ink+'">'+print+'</div>';
+      content='<div class="ap-print tone-'+tone+'" style="--dx:'+p.printX+'%;--dy:'+p.printY+'%;--zoom:'+p.printSize/100+';color:'+ink+'">'+print+'</div>';
     }
     return '<div class="ap-scene scene-'+group+' pos-'+pos+' ap-'+t+'" style="--fit:'+p.imageFit+';--pos:'+p.imagePosition+'">'+content+'</div>';
   }
@@ -331,6 +331,7 @@
     const p=state.pages[current];document.querySelectorAll('[data-page-field]').forEach(el=>{el.value=p[el.dataset.pageField];const out=$('page-'+el.dataset.pageField+'-value');if(out)out.value=el.value;});
     $('selected-page-meta').textContent='Page '+(current+1)+' of '+state.pages.length+' · '+A.templates[p.type];$('template-hint').textContent=hints[p.type]||'Choose another template for dedicated image layouts, logo specimens and more.';
     const mock=isMock(p.type),textile=mock&&!scenes[p.type][3];
+    document.querySelector('[data-page-field="layout"] option[value="full"]').textContent=mock?'Scene only':'Full bleed';
     $('mock-controls').hidden=!mock;
     $('placement').hidden=!textile;
     $('mock-text').hidden=!mock||textile;
@@ -342,7 +343,7 @@
       $('detail-label').hidden=!detail;
       $('mock-text').hidden=textile||!!p.image1&&['wall','card'].includes(p.type);
       $('mock-help').textContent=p.type==='badge'?'Add a portrait or keep the brand initial.':textile?'The brand logo is linked. Upload a graphic to replace it on this page. Use transparent artwork for single-color printing.':'Upload finished artwork to replace the automatic design on this page.';
-      $('template-hint').textContent='Select a logo variant or use Full bleed to show just the scene.';
+      $('template-hint').textContent='Select a logo variant or use Scene only to hide the text column.';
     }
     for(const key of ['typeChoice','motif','align'])document.querySelector('[data-page-field="'+key+'"]').closest('label').hidden=mock;
     renderPageAssets();syncLayer();
@@ -494,6 +495,7 @@
   window.addEventListener('beforeprint',()=>{if(!$('document').classList.contains('printing'))render('all');});
   window.addEventListener('afterprint',()=>render());
   initColorFields();initPageList();syncForm();render();record();
+  if(location.hash==='#mockups')openLibrary(true);
   document.fonts.load('700 24px "Druk Wide Medium"').then(faces=>{
     if(faces.length){drukAvailable=true;render();}
   }).catch(()=>{ /* Inter is bundled for devices without Druk. */ });
