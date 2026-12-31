@@ -43,7 +43,7 @@
         <label>Website / contact<input id="contact" maxlength="90"></label>
         <div class="section-separator"></div>
         <h2>Logo assets</h2>
-        <p class="hint">Upload your existing logos. SVG, transparent PNG, JPG or WebP, up to 3 MB each.</p>
+        <p class="hint">Upload your existing logos. SVG, transparent PNG, JPG or WebP, up to 10 MB each.</p>
         <div class="asset-row"><div class="asset-preview" id="primary-logo-preview"></div><div class="asset-info"><b>Primary logo</b><small id="primary-logo-name">Sample wordmark</small><div><button class="text-button" type="button" data-upload="primaryLogo">Upload</button> <button class="text-button muted" type="button" data-remove="primaryLogo" hidden>Remove</button></div></div></div>
         <input type="file" id="primaryLogo" data-asset="primaryLogo" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
         <div class="asset-row"><div class="asset-preview dark" id="reverse-logo-preview"></div><div class="asset-info"><b>Reverse logo</b><small id="reverse-logo-name">Optional light version</small><div><button class="text-button" type="button" data-upload="reverseLogo">Upload</button> <button class="text-button muted" type="button" data-remove="reverseLogo" hidden>Remove</button></div></div></div>
@@ -117,12 +117,24 @@
         <label>Image position<select data-page-field="imagePosition"><option>center</option><option>top</option><option>bottom</option><option>left</option><option>right</option></select></label>
         <label>Image width <output id="page-imageWidth-value"></output><input type="range" data-page-field="imageWidth" min="30" max="70" step="5"></label>
         <div id="page-assets"></div>
+        <div id="layer-inspector" hidden><div class="section-separator"></div><h2>Canvas layers</h2><p class="hint">Drag elements directly in the preview; use precise controls for placement, dimensions and order.</p>
+          <label>Selected layer<select id="layer-picker"></select></label>
+          <div class="check-group"><label><input type="checkbox" data-layer="visible"> Visible</label></div>
+          <div class="field-grid"><label>X position (%)<input type="number" data-layer="x" min="0" max="100" step=".5"></label><label>Y position (%)<input type="number" data-layer="y" min="0" max="100" step=".5"></label></div>
+          <div class="field-grid"><label>Width (%)<input type="number" data-layer="w" min="3" max="100" step=".5"></label><label>Height (%)<input type="number" data-layer="h" min="3" max="100" step=".5"></label></div>
+          <label>Text size <output id="layer-size-value"></output><input type="range" data-layer="size" min=".6" max="15" step=".1"></label>
+          <label>Opacity <output id="layer-opacity-value"></output><input type="range" data-layer="opacity" min="0" max="100" step="5"></label>
+          <label>Rotation <output id="layer-angle-value"></output><input type="range" data-layer="angle" min="-180" max="180" step="5"></label>
+          <div class="field-grid"><label>Color<select class="color-choice" data-layer="color"></select></label><label>Custom color<input type="color" data-layer="hex"></label></div>
+          <div class="field-grid"><label>Layer order (front = 9)<input data-layer="z" type="number" min="1" max="9"></label><label>Shape<select data-layer="geometry"><option value="rect">Rectangle</option><option value="circle">Ellipse</option><option value="line">Line</option></select></label></div>
+          <button type="button" class="btn secondary small block-button" id="reset-layer">Reset selected layer</button>
+        </div>
       </section>
     </div>
     <div class="editor-footer" id="status" role="status" aria-live="polite">Changes appear in the preview as you edit.</div>
   </aside>
   <section class="preview-area" aria-label="Brand guidelines live preview">
-    <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
+    <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button class="btn secondary small" id="top-overview" aria-pressed="false">Overview</button><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
     <p id="overflow-warning" class="overflow-warning" hidden>Content may exceed the page. Reduce text scale, margins, or copy before exporting.</p><div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
     <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
     <div class="preview-footer"><span>Print-ready layout · editable project file</span><a href="https://github.com/adilhassan86/brandkit" target="_blank" rel="noopener noreferrer">Open-source project ↗</a></div>

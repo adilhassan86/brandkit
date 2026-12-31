@@ -23,7 +23,7 @@ const tests=[
 ['Imported logo assets roundtrip',()=>{const a=B.fresh();a.primaryLogo=svg;expect(B.normalize(a).primaryLogo.data===svg.data);}],
 ['Invalid project asset is rejected',()=>{const a=B.fresh();a.primaryLogo={name:'x',data:'javascript:alert(1)'};throws(()=>B.normalize(a));}],
 ['Export filename is safe',()=>expect(B.slug(' Aster & Loom / 2026 ')==='aster-loom-2026')],
-['Studio adds 23 defined templates',()=>expect(Object.keys(A.templates).length===23)],
+['Studio adds 24 defined templates',()=>expect(Object.keys(A.templates).length===24)],
 ['Legacy project upgrades to 8 pages',()=>expect(A.normalize(B.fresh()).pages.length===8)],
 ['Complete starter contains 24 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===24&&s.chapters.length===6&&s.settings.sectionNav);}],
 ['Blank starter contains one editable page',()=>expect(A.book('blank').pages.length===1)],
@@ -37,6 +37,9 @@ const tests=[
 ['GPL palette contains all colors',()=>{let s=A.fresh();s.extras=[{name:'Sky',hex:'#123456'}];expect(A.paletteGpl(s).includes('18\t52\t86\tSky'));}],
 ['Project normalizer bounds extended palette',()=>{let s=A.fresh();s.extras=Array(15).fill({name:'A',hex:'#123456'});expect(A.normalize(s).extras.length===10);}],
 ['Font and logo variants remain in project',()=>{let s=A.fresh();s.markLogo=svg;s.monoLogo=svg;expect(A.normalize(s).markLogo.data===svg.data&&A.normalize(s).monoLogo.data===svg.data);}],
-['Invalid format and settings are normalized',()=>{let s=A.fresh();s.settings.format='url(evil)';s.settings.headingWeight=10000;expect(A.normalize(s).settings.format==='wide'&&A.normalize(s).settings.headingWeight===900);}]
+['Canvas geometry is bounded',()=>{const p=A.normalizePage({type:'canvas',layers:{headline:{x:99,w:40,angle:1000,opacity:-1,visible:true}}});expect(p.layers.headline.x===60&&p.layers.headline.angle===180&&p.layers.headline.opacity===0);}],
+['Canvas layer choices are normalized',()=>{const p=A.normalizePage({type:'canvas',layers:{shape:{color:'url(evil)',hex:'red',geometry:'bad'}}});expect(p.layers.shape.color==='secondary'&&p.layers.shape.hex==='#000000'&&p.layers.shape.geometry==='circle');}],
+['Canvas layer arrangement survives project import',()=>{const s=A.book('blank');s.pages[0].layers.photo.visible=true;s.pages[0].layers.photo.x=20;s.pages[0].layers.photo.w=40;const n=A.normalize(s);expect(n.pages[0].type==='canvas'&&n.pages[0].layers.photo.visible&&n.pages[0].layers.photo.x===20);}],
+['Invalid format and settings are normalized' ,()=>{let s=A.fresh();s.settings.format='url(evil)';s.settings.headingWeight=10000;expect(A.normalize(s).settings.format==='wide'&&A.normalize(s).settings.headingWeight===900);}]
 ];let passed=0;for(const [name,test] of tests){const li=document.createElement('li');try{test();passed++;li.textContent='PASS: '+name;}catch(e){li.textContent='FAIL: '+name+' — '+e.message;}document.getElementById('results').append(li);}document.getElementById('summary').textContent=passed+'/'+tests.length+' tests passed';document.documentElement.dataset.testResult=passed===tests.length?'pass':'fail';
 })();

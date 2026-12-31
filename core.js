@@ -2,7 +2,7 @@
   'use strict';
   const fields = Object.freeze({name:40, tagline:90, industry:45, version:15, designer:65, contact:90, primaryFont:55, secondaryFont:55, story:410, mission:210, personality:100, voiceText:200, headline:65, logoGuidance:260});
   const roles = ['Primary','Secondary','Ink','Paper','Accent'];
-  const limits = { logo: 3 * 1024 * 1024, font: 3 * 1024 * 1024, project: 18 * 1024 * 1024 };
+  const limits = { logo: 10 * 1024 * 1024, font: 5 * 1024 * 1024, project: 18 * 1024 * 1024 };
   const sample = Object.freeze({
     schema:1, name:'Aster & Loom', tagline:'Made with intention.', industry:'Independent design studio', version:'1.0', designer:'Brand identity team', contact:'hello@example.com',
     primaryFont:'Arial', secondaryFont:'Georgia',

@@ -96,3 +96,20 @@ dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}.dialog-heading{disp
 .editor-actions{display:flex;flex-direction:column;align-items:flex-end;gap:0}.editor-actions .text-button{padding:2px 0}
 .book-options{display:grid;gap:10px}.book-options button{display:flex;flex-direction:column;gap:7px;align-items:start;white-space:normal;text-align:left;padding:18px}.book-options button b{font-size:17px}.book-options button span{font-size:12px;font-weight:400;color:var(--muted)}
 #html-export{margin-bottom:12px}
+
+/* Free-position canvas: explicit, bounded geometry, no external editor dependency. */
+.free-canvas{flex:1;position:relative;min-height:0;width:100%;isolation:isolate;overflow:hidden}
+.canvas-layer{position:absolute;display:flex;align-items:center;justify-content:flex-start;line-height:1.05;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;transform-origin:center center}
+.layer-headline{font-family:var(--head-font);font-weight:var(--head-weight);letter-spacing:var(--tracking)}
+.layer-copy,.layer-caption{font-family:var(--body-font);font-weight:var(--body-weight);line-height:var(--leading)}
+.layer-logo{justify-content:center}.layer-logo .mock-wordmark{font-size:inherit}.layer-logo .logo-image{max-height:100%;max-width:100%;transform:none}
+.layer-shape{background:var(--layer-color)}.layer-shape.geometry-circle{border-radius:50%}.layer-shape.geometry-line{background:linear-gradient(transparent 45%,var(--layer-color) 45% 55%,transparent 55%)}
+.layer-photo .page-image{width:100%;height:100%}
+.canvas-editing .canvas-layer{cursor:move;touch-action:none;outline:1px dashed #ffffff63;outline-offset:-1px}
+.canvas-editing .canvas-layer.selected-layer{outline:2px solid #ff7951;outline-offset:-2px}
+.canvas-editing .canvas-layer:hover{outline:1px solid #ff7951}
+.template-preview{display:block;pointer-events:none;min-width:0}.template-preview .sheet-frame{box-shadow:none;overflow:hidden;border-radius:3px}.template-preview .sheet{aspect-ratio:16/9}.template-preview .sheet *{pointer-events:none}
+#top-overview{font-size:11px;padding:7px 9px}
+@media(min-width:721px){.topbar{position:sticky;top:0;z-index:12}.editor{top:70px}.preview-top{align-items:center}}
+@media(max-width:720px){#top-overview{display:none}}
+@media print{.canvas-layer{outline:none!important}.template-preview{display:none}}

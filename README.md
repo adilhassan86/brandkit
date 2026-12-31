@@ -6,10 +6,10 @@ BrandKit is a free, open-source brand-book editor for designers and small teams.
 
 ## Studio v2
 
-- Create a blank document, an 8-page essentials kit, or a 24-page complete book. Add up to 64 pages from 23 editorial templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial and closing pages.
+- Create a blank document, an 8-page essentials kit, or a 24-page complete book. Add up to 64 pages from 24 editorial templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
 - Add, duplicate, reorder by dragging or buttons, delete, and preview pages in an overview. Undo and redo recent changes.
 - Use 16:9, 4:3, A4 landscape, or square formats. Set global margins, header/footer visibility, chapter navigation, type scale, weight, letter spacing, line height, logo scale and sizing guidance.
-- Override a page's headline, copy, caption, background/text color, type and logo scale, margin, alignment, header/footer and motif. Image templates support local artwork, cover/contain, placement, width and split/full-bleed layouts.
+- Override a page's headline, copy, caption, background/text color, type and logo scale, margin, alignment, header/footer and motif. The custom canvas provides draggable headline, body, logo, image, shape and caption layers with precise position, size, rotation, opacity, color and stacking controls. Image templates support local artwork, cover/contain, placement, width and split/full-bleed layouts.
 - Upload primary, reverse, symbol and monochrome logos. Use local SVG, PNG, JPEG, or WebP artwork and local TTF, OTF, WOFF or WOFF2 fonts.
 - Set five core colors and up to ten extended colors. Show HEX, RGB, optional approximate CMYK and contrast ratios. Download CSS variables, GIMP palette and palette JSON.
 - Export the current page or the entire book to PDF via the browser print dialog, or download a self-contained HTML book.
@@ -36,7 +36,7 @@ Open http://localhost:8000. There is no build step or package dependency.
 
 ## Limitations
 
-The editor uses responsive editorial templates rather than a free-form vector canvas. Construction grids and logo spacing diagrams are illustrative; place your own approved blueprint where exact geometry matters. Logo-size settings are documentation values, not a measurement of the uploaded artwork. Browser PDF output is not a certified CMYK/prepress file or native editable Illustrator document. Font weights depend on the installed/uploaded font; a single uploaded face may be synthesized by the browser. Very long copy, large type, or narrow layout choices can overflow; reduce text or adjust the page. Asset limits are 3 MB per artwork/font and 96 MB for saved/imported projects. Keep project and standalone HTML exports private when they contain client material or restricted fonts.
+The editor uses responsive editorial templates plus a free-position canvas with six editable layers rather than a fully general vector editor. Construction grids and logo spacing diagrams are illustrative; place your own approved blueprint where exact geometry matters. Logo-size settings are documentation values, not a measurement of the uploaded artwork. Browser PDF output is not a certified CMYK/prepress file or native editable Illustrator document. Font weights depend on the installed/uploaded font; a single uploaded face may be synthesized by the browser. Very long copy, large type, or narrow layout choices can overflow; reduce text or adjust the page. Asset limits are 10 MB per artwork, 5 MB per font and 160 MB for saved/imported projects. Keep project and standalone HTML exports private when they contain client material or restricted fonts.
 
 ## Tests
 
