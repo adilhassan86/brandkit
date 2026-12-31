@@ -332,3 +332,8 @@ button:active:not(:disabled){transform:scale(.97)}
 :is(.btn,.page-button,.square,.template-card,.book-options button,.text-button):hover:not(:disabled){transform:translateY(-2px);box-shadow:0 5px 14px #173e931c}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
+/* Display type follows the book's tracking and weight controls. */
+.sheet.cover .cover-title,.sheet .sheet-title,.sheet .poster h3,.sheet .mission h3,.sheet .contact-card h3,.sheet .giant-aa,.sheet .type-tile .specimen{letter-spacing:var(--tracking,-.02em)}
+.sheet.cover .cover-title{font-weight:var(--head-weight,700)}
+.sheet .mock-wordmark{letter-spacing:-.025em;line-height:1.04;font-weight:700}
+.sheet .cover-logo .mock-wordmark{font-size:2.65cqw}

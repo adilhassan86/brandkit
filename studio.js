@@ -10,7 +10,7 @@ const typeKeys=Object.keys(templates), colorChoices=['auto','primary','secondary
 const defaultTypes=['cover','story','logo','palette','type','visual','usage','voice'];
 const defaultSections=['About','Identity','Typography','Applications','Campaigns'];
 const assetKeys=['markLogo','monoLogo'];
-const settings={sectionNav:false,header:true,footer:true,format:'wide',margin:4.1,headingScale:100,bodyScale:100,headingWeight:800,bodyWeight:400,tracking:-2,leading:1.4,logoScale:100,clearspace:15,minimumPrint:20,minimumDigital:100,showRGB:true,showCMYK:false,showHex:true,showColorNames:true,coverMotif:'ring'};
+const settings={sectionNav:false,header:true,footer:true,format:'wide',margin:4.1,headingScale:100,bodyScale:100,headingWeight:700,bodyWeight:400,tracking:-2,leading:1.4,logoScale:100,clearspace:15,minimumPrint:20,minimumDigital:100,showRGB:true,showCMYK:false,showHex:true,showColorNames:true,coverMotif:'ring'};
 const pageDefaults={label:'',chapter:'',heading:'',body:'',caption:'',background:'auto',customBg:'#FFFFFF',foreground:'auto',customFg:'#000000',align:'left',layout:'right',margin:0,headingScale:100,bodyScale:100,logoScale:100,motif:'auto',header:'inherit',footer:'inherit',imageFit:'cover',imagePosition:'center',imageWidth:50,logoChoice:'primary',typeChoice:'heading',image1:null,image2:null,image3:null};
 const limits={pages:64,extraColors:10,project:160*1024*1024};
 function str(v,d,max){return typeof v==='string'?v.slice(0,max):d;}
