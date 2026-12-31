@@ -77,10 +77,16 @@ window.BrandKitLayers=function({$,page,at,render,flush,record,edit,undo,redo,ass
         const leaf=Array.from(el.children).every(c=>c.localName==='br');
         const image=el.matches('img,.ap-mask,.image-empty,.mock-wordmark,.ap-word');
         const text=leaf&&!!(el.textContent||el.matches('h1,h2,h3,p,b,small,span'));
-        const name=el.matches('.image-empty')?'Artwork placeholder':part==='logo'?'Logo':
+        const name=part==='div'?'Group · '+(el.textContent.trim().slice(0,25)||'Artwork'):
+          part==='hero-shape'?'Cover shape':part==='ap-scene'?'Mockup photo':
+          el.matches('.image-empty')?'Artwork placeholder':part==='logo'?'Logo':
           text?(textOf(el).replace(/\s+/g,' ').slice(0,38)||part):el.alt||part.replace(/-/g,' ');
         if(!el.matches('.sheet-content,.free-canvas,.image-empty *')){
           el.dataset.element=id;
+          // Let clicks pass through transparent layout boxes to artwork behind them.
+          // The whole group is still selectable from the panel.
+          if(!leaf&&!image&&el.matches('div:not([class]),.cover-top,.cover-logo,.statement-copy,.statement-page,.campaign-layout,.campaign-copy,.campaign-logo,.graphic-grid,.graphic-right,.split-layout,.split-copy,.ap-layout,.ap-info,.ap-window,.ap-mark,.ap-print,.logo-display,.variants-grid,.usage-grid,.story-grid,.construction-grid,.gallery-grid,.typography-grid,.voice-grid,.pairings-grid,.logo-panel-grid,.swatches,.traits,.palette-note'))
+            el.dataset.group='true';
           rows.set(id,{el,name:name[0].toUpperCase()+name.slice(1),text,image,leaf});
         }
         if(!leaf&&!el.matches('.image-empty'))visit(el,id);
@@ -96,8 +102,18 @@ window.BrandKitLayers=function({$,page,at,render,flush,record,edit,undo,redo,ass
     if(d.x||d.y||d.angle||d.sx||d.sy){
       // Allow moved artwork to leave the original tile while the sheet still clips at its edge.
       for(let p=el.parentElement;p&&!p.matches('.sheet');p=p.parentElement){
-        if(!p.matches('.ap-poster,.ap-stationery,.poster')||!el.matches('.ap-orbit,.poster-shape,.ap-stationery i'))
-          p.style.overflow='visible';
+        if(p.matches('.ap-poster,.ap-stationery,.poster,.campaign-layout,.pattern-example')){
+          // Decorative shapes intentionally bleed into the crop. Preserve their old
+          // edges when a different layer is moved out of its original container.
+          const decoration=p.querySelector(':scope > :is(.ap-orbit,.poster-shape,.ap-stationery i,.hero-shape,.pattern)');
+          if(decoration&&decoration!==el&&!decoration.style.translate&&!decoration.style.clipPath){
+            const top=decoration.offsetTop,left=decoration.offsetLeft;
+            const clip=[-top,left+decoration.offsetWidth-p.clientWidth,top+decoration.offsetHeight-p.clientHeight,-left];
+            decoration.style.clipPath='inset('+clip.map((v,i)=>Math.max(0,v)*100/(i%2?decoration.offsetWidth||1:decoration.offsetHeight||1)+'%').join(' ')+')';
+          }
+          if(decoration===el)el.style.clipPath='none';
+        }
+        p.style.overflow='visible';
       }
     }
   }
@@ -127,10 +143,13 @@ window.BrandKitLayers=function({$,page,at,render,flush,record,edit,undo,redo,ass
       if(el.localName==='img'){
         // Keep the intrinsic image box and replace its pixels with a tinted alpha mask.
         style.maskImage='url("'+el.src+'")';style.maskRepeat='no-repeat';style.maskSize='contain';style.maskPosition='center';
-        style.objectPosition='-10000% -10000%';style.backgroundColor=d.color;
-      }else style.color=d.color;
+        style.objectPosition='-100000px -100000px';style.backgroundColor=d.color;
+      }else if(el.matches('.motif-ring'))style.setProperty('--sheet-bg',d.color);
+      else if(el.matches('.pattern'))style.setProperty('--primary',d.color);
+      else style.color=d.color;
     }
     if(d.fill){
+      delete el.dataset.group;
       if(el.matches('.hero-shape,.layer-shape')){
         style.setProperty('--secondary',d.fill);style.setProperty('--layer-color',d.fill);
       }else if(el.matches('.ap-orbit,.ap-stationery i'))style.borderColor=d.fill;
@@ -161,7 +180,8 @@ window.BrandKitLayers=function({$,page,at,render,flush,record,edit,undo,redo,ass
   function insert(kind,props){
     if(Object.keys(owner.edits).length>=300){$('el-note').textContent='Remove an extra layer before adding another.';return;}
     flush();
-    const id='e-new-'+kind+'-'+Date.now();
+    let i=1;while(owner.edits['e-new-'+kind+'-'+i])i++;
+    const id='e-new-'+kind+'-'+i;
     owner.edits[id]={order:10,...props};
     render();record();select(id);
   }
@@ -209,10 +229,10 @@ window.BrandKitLayers=function({$,page,at,render,flush,record,edit,undo,redo,ass
     $('el-texts').hidden=$('el-type').hidden=!text;
     $('el-replace').hidden=!image;
     $('el-replace').textContent=el.matches('.image-empty')?'Upload artwork':'Replace artwork';
-    $('el-color').parentElement.hidden=!!base||(!text&&!image&&current().leaf);
+    $('el-color').parentElement.hidden=!!base||(!text&&!image&&current().leaf&&!el.matches('.motif-ring,.pattern'));
     $('el-fill').parentElement.hidden=el.matches('img,.ap-mask');
-    $('el-color-label').textContent=el.matches('img,.ap-mask')?'Tint':text?'Text color':'Color';
-    $('el-color').value=d.color||hex(cs.color);
+    $('el-color-label').textContent=el.matches('.motif-ring')?'Ring':el.matches('img,.ap-mask')?'Tint':text?'Text color':'Color';
+    $('el-color').value=d.color||(el.matches('.motif-ring')?cs.getPropertyValue('--sheet-bg').trim():hex(cs.color));
     $('el-fill').value=d.fill||hex(cs.backgroundColor);
     if(text){
       $('el-text').value=textOf(el);

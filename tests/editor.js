@@ -8,7 +8,7 @@
   function check(ok,name){if(!ok)throw Error(name);}
   try{
     const loaded=new Promise(resolve=>view.onload=resolve);
-    view.src='../?test=layers';document.body.append(view);await loaded;
+    view.src='../?test=layers261';document.body.append(view);await loaded;
     const w=view.contentWindow,doc=w.document,$=id=>doc.getElementById(id),q=s=>doc.querySelector('#document '+s);
     await doc.fonts.ready;await wait(100);
     check($('quick-pages').childElementCount===35,'Starter page count');
@@ -21,6 +21,8 @@
     }
     input('easy-name','Studio');
     const title=()=>q('.cover-title'),left=()=>title().getBoundingClientRect().left;
+    const ring=q('.hero-shape'),r=ring.getBoundingClientRect();
+    check(doc.elementFromPoint(r.left+r.width*.35,r.top+r.height*.3)===ring,'Cover shape hit area');
     const start=left();
     drag(title(),40,-20);check(Math.abs(left()-start-40)<2,'Title drag');
     input('el-text','Design <studio>');input('el-color','#ff3300');
@@ -50,6 +52,11 @@
     w.dispatchEvent(new Event('beforeprint'));
     check(doc.querySelectorAll('#document .sheet').length===35&&title().style.rotate==='15deg','Print rendering');
     w.dispatchEvent(new Event('afterprint'));
+    click('next');
+    for(let i=1;i<35;i++){
+      check(q('.sheet').dataset.page===String(i)&&q('.sheet-content [data-element]'),'No layers on page '+(i+1));
+      if(i<34)click('next');
+    }
     status.textContent='PASS — drag, edit, lock, navigation, save, reopen, HTML and print rendering';
   }catch(e){status.textContent='FAIL — '+e.message;}
   finally{view.remove();}
