@@ -16,6 +16,16 @@ Switch between Simple mode and Advanced editor at any time to keep editing the s
 
 Open a page, then drag a layer or select it from Layers. Use corners for proportional resizing, sides to stretch, and the round arrow to rotate. Hold Shift while rotating to snap in 15° steps. Arrow keys nudge a selected element. The X and Y offsets are percentages of the page width, measured from the template position.
 
+### Align and distribute
+
+Select an element and use the buttons below the preview to align its edges or center to the canvas. Shift-click to add or remove layers. On a touchscreen, enable **Select multiple** in Layers, then tap the elements or choose them from the layer list.
+
+With multiple layers, **Selection** uses the combined bounds of the selected layers. Choose **Canvas** to align each layer to the page instead. Alignment uses the displayed layer boxes, including rotation. Locked and hidden layers are excluded.
+
+With at least three layers, choose horizontal or vertical spacing for equal gaps. Open **•••** to distribute by edges or centers. The outer two layers stay in place. One Undo reverses the entire operation.
+
+### Other controls
+
 Double-click text to edit it, or use the panel for color, size, opacity, stacking within a group, artwork, visibility and locking. Layers also lets you add text, images and shapes. Done or Escape returns to brand settings. Edits apply to one page. Reset clears that layer's overrides. An imported image is one object, including an SVG. Mockup photographs are flat backgrounds with editable overlays.
 
 For an older project, use **Restore missing pages** under Brand in Simple mode to insert missing templates up to the 64-page limit. This keeps existing pages and cannot recover previously discarded custom content.

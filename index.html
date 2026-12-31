@@ -7,23 +7,24 @@
 <meta name="description" content="Create polished, editable brand guidelines locally in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>BrandKit — Brand Guidelines Generator</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.6.1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.7.0">
 <link rel="stylesheet" href="fonts/inter-400.woff.css">
 <link rel="stylesheet" href="fonts/inter-600.woff.css">
 <link rel="stylesheet" href="fonts/inter-700.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-500.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-700.woff.css">
 <link rel="stylesheet" href="fonts/unbounded-900.woff.css">
-<link rel="stylesheet" href="styles.css?v=2.6.1">
+<link rel="stylesheet" href="styles.css?v=2.7.0">
 <link rel="stylesheet" href="scenes/wear.css">
 <link rel="stylesheet" href="scenes/goods.css">
-<link rel="stylesheet" href="mockups.css?v=2.6.1">
-<link rel="stylesheet" href="guide.css?v=2.6.1">
-<script defer src="core.js?v=2.6.1"></script>
-<script defer src="studio.js?v=2.6.1"></script>
-<link rel="stylesheet" href="layers.css?v=2.6.1">
-<script defer src="layers.js?v=2.6.1"></script>
-<script defer src="app.js?v=2.6.1"></script>
+<link rel="stylesheet" href="mockups.css?v=2.7.0">
+<link rel="stylesheet" href="guide.css?v=2.7.0">
+<script defer src="core.js?v=2.7.0"></script>
+<script defer src="studio.js?v=2.7.0"></script>
+<link rel="stylesheet" href="layers.css?v=2.7.0">
+<script defer src="alignment.js?v=2.7.0"></script>
+<script defer src="layers.js?v=2.7.0"></script>
+<script defer src="app.js?v=2.7.0"></script>
 </head>
 <body class="simple">
 <header class="topbar">
@@ -205,7 +206,7 @@
   <section class="preview-area" aria-label="Brand guidelines live preview">
     <div class="preview-top"><div><p class="kicker">BRAND GUIDELINES</p><h2 id="document-heading">Aster &amp; Loom</h2></div><div class="preview-controls"><button type="button" id="prev" class="square" aria-label="Previous page">‹</button><span id="page-counter">01 / 08</span><button class="btn secondary small" id="top-overview" aria-pressed="false">Overview</button><button id="focus-view" class="btn secondary small" title="Focus view (F)" aria-pressed="false">Focus</button><button type="button" id="next" class="square" aria-label="Next page">›</button></div></div>
     <p id="overflow-warning" class="overflow-warning" hidden>Content may exceed the page. Reduce text scale, margins, or copy before exporting.</p><div class="canvas-wrap"><div class="document" id="document" tabindex="0" aria-label="Current guideline page"></div></div>
-    <div id="layer-bar"><button id="pick-element" class="btn secondary small">Layers</button><span>Drag to move · Use the handles to resize or rotate · Double-click to edit text</span></div>
+    <div id="layer-bar"><button id="pick-element" class="btn secondary small">Layers</button><span>Shift-click to select more layers</span></div>
     <nav id="quick-pages" aria-label="Preview pages"></nav>
     <div class="timeline"><span id="now-viewing"></span><input type="range" min="1" id="scrub" aria-label="Go to page"></div>
     <div class="contact-sheet"><div class="contact-header"><b>Pages</b><span id="document-meta">16:9 landscape · 8 pages</span></div><div class="page-toolbar"><button id="add-page" class="btn primary small">+ Add page</button><button id="mock-button" class="btn secondary small">Mockups</button><button id="edit-page" class="btn secondary small">Edit page</button><button id="duplicate-page" class="btn secondary small">Duplicate</button><button id="move-left" class="btn secondary small" title="Move earlier">← Move</button><button id="move-right" class="btn secondary small" title="Move later">Move →</button><button id="delete-page" class="btn secondary small danger">Delete</button><button id="grid-view" class="btn secondary small" aria-pressed="false">Overview</button></div><nav id="page-list" aria-label="Guideline pages"></nav></div>
