@@ -5,8 +5,25 @@ function expect(v,msg='Assertion failed'){if(!v)throw new Error(msg);}
 function throws(f){let failed=false;try{f();}catch{failed=true;}expect(failed);}
 const svg={name:'test.svg',data:'data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')};
 const tests=[
-['Guided books start with three pages and no sample copy',()=>{const s=A.guidedBook();expect(s.pages.map(p=>p.type).join(',')==='cover,palette,type'&&!s.name&&!s.tagline&&!s.contact&&!s.designer);}],
-['Guided books and selected mockups survive import',()=>{const s=A.guidedBook();s.name='Studio';s.colors[0]='#E44310';s.pages.push(A.newPage('hoodie','Applications'));const n=A.normalize(s);expect(n.name===s.name&&n.pages[3].type==='hoodie'&&n.colors[0]===s.colors[0]);}],
+['Restore fills gaps without discarding edits or duplicating pages',()=>{
+  const old=['cover','palette','type','tee'].map(t=>A.newPage(t));old[0].heading='Studio';
+  const full=A.restorePages(old);expect(full.length===35&&full[0].heading==='Studio'&&old.every(p=>full.includes(p))&&A.restorePages(full).length===35);
+}],
+['Restoring respects the 64 page limit',()=>expect(A.restorePages(Array.from({length:62},()=>A.newPage('custom'))).length===64)],
+['Local transforms and locks survive a JSON round trip',()=>{
+  const s=A.guidedBook(),d={angle:-22.4,sx:2.5,sy:.3,x:-12,y:42,order:5,alpha:67,locked:true,color:'#ff1122',text:'Hello',asset:svg};
+  s.pages[0].edits['e-logo']=d;
+  const result=A.normalize(JSON.parse(JSON.stringify(s)));
+  for(const k of Object.keys(d))expect(JSON.stringify(result.pages[0].edits['e-logo'][k])===JSON.stringify(d[k]),k);
+  expect(!Object.keys(result.pages[1].edits).length);
+}],
+['Layer input is bounded and restricted to known properties',()=>{
+  const edits=A.normalizePage({type:'logo',edits:{constructor:{},'e-a':{angle:Infinity,sx:200,y:-400,color:'url()',font:'unknown',locked:1,style:'unsafe'}}}).edits;
+  expect(Object.keys(edits).length===1&&edits['e-a'].sx===15&&edits['e-a'].y===-300&&Object.keys(edits['e-a']).length===2);
+}],
+['Invalid layer artwork is rejected',()=>throws(()=>A.normalizePage({type:'cover',edits:{'e-logo':{asset:{data:'invalid'}}}}))],
+['Guided books start with all essential and complete pages and no sample copy',()=>{const s=A.guidedBook();expect(s.pages.length===35&&A.fresh().pages.every(p=>s.pages.some(q=>p.type===q.type))&&!s.name&&!s.tagline&&!s.contact&&!s.designer);}],
+['Guided books and selected mockups survive import',()=>{const s=A.guidedBook();s.name='Studio';s.colors[0]='#E44310';s.pages.push(A.newPage('hoodie','Applications'));const n=A.normalize(s);expect(n.name===s.name&&n.pages.at(-1).type==='hoodie'&&n.colors[0]===s.colors[0]);}],
 ['Mockup presentation has eight distinct applications',()=>{const s=A.book('mockups');expect(s.pages.length===8&&new Set(s.pages.map(p=>p.type)).size===8);}],
 ['Every mockup retains artwork and placement',()=>{for(const type of Object.keys(A.mockups)){const p=A.normalizePage({...A.newPage(type),printName:'Mia',image1:svg,printX:-5,printSize:90,printTone:'secondary'});expect(p.image1.data===svg.data&&p.printX===-5&&p.printName==='Mia'&&p.printSize===90&&p.printTone==='secondary');}}],
 ['Mockup colors and offsets are bounded',()=>{const p=A.normalizePage({type:'tee',printTone:'url()',printX:99,printSize:0});expect(p.printTone==='auto'&&p.printX===15&&p.printSize===30);}],
@@ -31,7 +48,7 @@ const tests=[
 ['Export filename is safe',()=>expect(B.slug(' Aster & Loom / 2026 ')==='aster-loom-2026')],
 ['Studio includes 32 templates',()=>expect(Object.keys(A.templates).length===32)],
 ['Legacy project upgrades to 8 pages',()=>expect(A.normalize(B.fresh()).pages.length===8)],
-['Complete starter contains 32 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===32&&s.chapters.length===6&&s.settings.sectionNav);}],
+['Complete starter contains 35 pages and six chapters',()=>{const s=A.book('complete');expect(s.pages.length===35&&s.chapters.length===6&&s.settings.sectionNav);}],
 ['Blank starter contains one editable page',()=>expect(A.book('blank').pages.length===1)],
 ['Page styles survive JSON roundtrip',()=>{let s=A.fresh();s.pages[0].heading='Hello';s.pages[0].background='custom';s.pages[0].customBg='#123456';s.pages[0].margin=6;s.pages[0].image1=svg;s.settings.format='a4';const n=A.normalize(JSON.parse(JSON.stringify(s)));expect(n.pages[0].heading==='Hello'&&n.pages[0].customBg==='#123456'&&n.pages[0].margin===6&&n.pages[0].image1.data===svg.data&&n.settings.format==='a4');}],
 ['Invalid page type is rejected',()=>throws(()=>A.normalizePage({type:'<script>'}))],

@@ -7,14 +7,22 @@ BrandKit is a free, open-source brand-book editor for designers and small teams.
 ## Quick start
 
 1. Enter your brand name. Add a logo, tagline or colors if you have them.
-2. Select mockup photos to include in the book. Select again to remove a scene. You can skip this step.
+2. All eight mockups are included. Select a tile in Mockups to remove or restore a scene.
 3. Review each page, then choose Save as PDF, Download web page or Save editable project. Reopen the editable file using Open project.
 
 Switch between Simple mode and Advanced editor at any time to keep editing the same book. Use Advanced editor for custom layouts, font files, custom mockup artwork and page management. The editor works in memory, so save a project before closing the tab.
 
+## Edit a page directly
+
+Open a page, then drag a layer or select it from Layers. Use corners for proportional resizing, sides to stretch, and the round arrow to rotate. Hold Shift while rotating to snap in 15° steps. Arrow keys nudge a selected element. The X and Y offsets are percentages of the page width, measured from the template position.
+
+Double-click text to edit it, or use the panel for color, size, opacity, stacking within a group, artwork, visibility and locking. Layers also lets you add text, images and shapes. Done or Escape returns to brand settings. Edits apply to one page. Reset clears that layer's overrides. An imported image is one object, including an SVG. Mockup photographs are flat backgrounds with editable overlays.
+
+For an older project, use **Restore missing pages** under Brand in Simple mode to insert missing templates up to the 64-page limit. This keeps existing pages and cannot recover previously discarded custom content.
+
 ## Studio v2
 
-- Create a blank document, an 8-page essentials kit, an 8-page mockup presentation, or a 32-page complete book. Add up to 64 pages from 32 templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
+- Create a blank document, an 8-page essentials kit, an 8-page mockup presentation, or a 35-page complete book. Add up to 64 pages from 32 templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
 - Add, duplicate, reorder by dragging or buttons, delete, and preview pages in an overview. Undo and redo recent changes.
 - Use 16:9, 4:3, A4 landscape, or square formats. Set global margins, header/footer visibility, chapter navigation, type scale, weight, letter spacing, line height, logo scale and sizing guidance.
 - Override a page's headline, copy, caption, background/text color, type and logo scale, margin, alignment, header/footer and motif. The custom canvas provides draggable headline, body, logo, image, shape and caption layers with precise position, size, rotation, opacity, color and stacking controls. Image templates support local artwork, cover/contain, placement, width and split/full-bleed layouts.

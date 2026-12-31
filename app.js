@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id), B=BrandKit, A=BrandKitStudio, esc=B.escape;
   let simple=!['#advanced','#mockups'].includes(location.hash),step=0;
-  let state=simple?A.guidedBook():A.fresh(), current=0, overview=false, renderingPage=null, activePanel='identity', selectedLayer='headline', dragLayer=null, fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
+  let state=simple?A.guidedBook():A.book('complete'), current=0, overview=false, renderingPage=null, activePanel='identity', selectedLayer='headline', fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
   const text=(key,fallback='')=>esc(state[key]||fallback);
   const spec=()=>renderingPage||state.pages[current], pageText=(key,fallback='')=>esc(spec()[key]||fallback);
   const pageCopy=(fallback='')=>pageText('body',fallback);
@@ -78,7 +78,7 @@
   }
   function imageBox(key='image1',extra=''){
     const p=spec(), a=p[key];
-    return '<div class="page-image '+extra+'" style="--img-fit:'+p.imageFit+';--img-pos:'+p.imagePosition+'">'+(a?'<img src="'+esc(a.data)+'" alt="'+esc(a.name)+'">':'<div class="image-empty"><span>+</span><small>Add artwork in the Page inspector</small></div>')+'</div>';
+    return '<div class="page-image '+extra+'" style="--img-fit:'+p.imageFit+';--img-pos:'+p.imagePosition+'">'+(a?'<img src="'+esc(a.data)+'" alt="'+esc(a.name)+'">':'<div class="image-empty"><span>+</span><small>Select to add artwork</small></div>')+'</div>';
   }
   function statement(){return '<div class="statement-page">'+motif()+'<div class="statement-copy"><p class="label-copy">'+esc(spec().chapter||spec().label)+'</p><h1>'+pageHeading(state.headline||'Make it memorable.')+'</h1><p class="body-copy">'+pageCopy(state.tagline)+'</p></div></div>';}
   function construction(){return title('Logo construction.')+'<div class="construction-grid">'+(spec().image1?imageBox('image1','construction-art'):'<div class="construction-art grid-mark"><div class="construction-logo">'+logo(spec().logoChoice)+'</div></div>')+'<div><p class="label-copy">Construction notes</p><h3 class="editorial-sub">'+pageHeading('The mark.')+'</h3><p class="body-copy">'+pageCopy('Upload an approved construction diagram to document the geometry and exact spacing. The grid overlay is illustrative, not a computed vector analysis.')+'</p></div></div>';}
@@ -86,14 +86,14 @@
   function variants(){return title('Logo variations.')+'<div class="variants-grid">'+[['primary','Primary'],['reverse','Reverse'],['mark','Symbol'],['mono','Monochrome']].map(([k,n],i)=>'<div class="variant-box variant-'+i+'"><span class="label-copy">'+n+'</span><div>'+logo(k)+'</div><span class="small-copy">'+(state[{primary:'primaryLogo',reverse:'reverseLogo',mark:'markLogo',mono:'monoLogo'}[k]]?'Approved artwork':'Fallback preview')+'</span></div>').join('')+'</div>';}
   function minimum(){return title('Clear space & size.')+'<div class="construction-grid"><div class="clearspace-diagram grid-mark"><div class="clearspace-inner" style="padding:'+state.settings.clearspace/2+'%">'+logo(spec().logoChoice)+'</div></div><div class="minimum-copy"><p class="label-copy">Clear space specification</p><h3 class="editorial-sub">'+state.settings.clearspace+'%</h3><p class="small-copy">Illustrative proportional spacing. Confirm against your approved logo grid.</p><p class="label-copy">Minimum print / digital</p><h3 class="editorial-sub">'+state.settings.minimumPrint+' mm / '+state.settings.minimumDigital+' px</h3><p class="small-copy">'+pageCopy('Scale proportionally and use approved artwork.')+'</p></div></div>';}
   function typeSpec(){const h=spec().typeChoice==='heading',font=h?effectiveHeading():state.secondaryFont;return '<div class="single-type '+(h?'heading-spec':'body-spec')+'"><p class="label-copy">'+(h?'Primary typeface':'Secondary typeface')+'</p><h2>'+pageHeading(font)+'</h2><div class="single-type-grid"><span class="giant-aa">Aa</span><div><p class="alphabet">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !?&amp;</p><p class="small-copy">'+pageCopy('Use this typeface consistently across applications.')+'</p></div></div></div>';}
-  function hierarchy(){return title('Typography hierarchy.')+'<div class="hierarchy"><div><span class="label-copy">Display</span><h1>'+pageHeading(state.headline)+'</h1></div><div><span class="label-copy">Subheading</span><h2>'+text('tagline')+'</h2></div><div><span class="label-copy">Body copy</span><p class="body-copy">'+pageCopy(state.story)+'</p></div></div>';}
+  function hierarchy(){return title('Typography hierarchy.')+'<div class="hierarchy"><div><span class="label-copy">Display</span><h1>'+pageHeading(state.headline||'Your headline.')+'</h1></div><div><span class="label-copy">Subheading</span><h2>'+text('tagline','Your supporting line.')+'</h2></div><div><span class="label-copy">Body copy</span><p class="body-copy">'+pageCopy(state.story||'Add a short paragraph to show how your body text reads.')+'</p></div></div>';}
   function pairings(){return title('Color combinations.')+'<div class="pairings-grid">'+[[0,3],[1,2],[2,0],[3,2],[4,2],[0,2]].map(([bg,fg])=>{const a=state.colors[bg],b=state.colors[fg],ratio=B.contrast(a,b);return '<div class="pairing" style="background:'+a+';color:'+b+'"><strong>Aa</strong><span>'+a+' / '+b+'</span><span>'+ratio.toFixed(1)+':1 '+(ratio>=4.5?'Normal text':ratio>=3?'Large text':'Low contrast')+'</span></div>';}).join('')+'</div><p class="small-copy">'+pageCopy('Contrast ratios are calculated from the selected HEX colors.')+'</p>';}
   function split(){const p=spec();return '<div class="split-layout image-'+p.layout+'">'+imageBox()+'<div class="split-copy"><p class="label-copy">'+esc(p.chapter||p.label)+'</p><h2>'+pageHeading('Show it in context.')+'</h2><p class="body-copy">'+pageCopy('Describe the application or campaign.')+'</p></div></div>';}
   function image(){return (spec().layout==='full'?'':title('Image showcase.'))+imageBox('image1','showcase-image')+(spec().body?'<p class="small-copy">'+pageCopy()+'</p>':'');}
   function gallery(){return title('Applications.')+'<div class="gallery-grid">'+['image1','image2','image3'].map(k=>imageBox(k)).join('')+'</div>'+(spec().body?'<p class="small-copy">'+pageCopy()+'</p>':'');}
-  function campaign(){return '<div class="campaign-layout '+(spec().image1?'with-art':'')+'">'+(spec().image1?imageBox():'')+'<div class="campaign-copy"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading(state.headline)+'</h1><p class="body-copy">'+pageCopy(state.tagline)+'</p></div>'+motif()+'</div>';}
+  function campaign(){return '<div class="campaign-layout '+(spec().image1?'with-art':'')+'">'+(spec().image1?imageBox():'')+'<div class="campaign-copy"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading(state.headline||'Your headline.')+'</h1><p class="body-copy">'+pageCopy(state.tagline)+'</p></div>'+motif()+'</div>';}
   function custom(){return spec().image1?split():'<div class="custom-editorial"><p class="label-copy">'+esc(spec().chapter||spec().label)+'</p><h2>'+pageHeading('Your headline here.')+'</h2><p class="body-copy">'+pageCopy('Add your own content.')+'</p></div>';}
-  function closing(){return '<div class="closing-page"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading('Thank you.')+'</h1><p class="body-copy">'+pageCopy(state.designer+' · '+state.contact)+'</p></div>';}
+  function closing(){return '<div class="closing-page"><div class="campaign-logo">'+logo(spec().logoChoice)+'</div><h1>'+pageHeading('Thank you.')+'</h1><p class="body-copy">'+pageCopy([state.designer,state.contact].filter(Boolean).join(' · ')||state.name)+'</p></div>';}
   function canvas(){
     const p=spec(),labels=A.layerLabels;
     const parts={photo:()=>imageBox(),shape:()=>'',logo:()=>logo(p.logoChoice),headline:()=>pageHeading('Your headline.'),copy:()=>pageCopy('Your body text.'),caption:()=>pageText('caption','Caption')};
@@ -160,6 +160,7 @@
     doc.classList.toggle('overview',overview&&mode==='screen');doc.classList.toggle('printing',mode!=='screen');
     const indices=mode==='all'||overview&&mode==='screen'?state.pages.map((_,i)=>i):[current];
     doc.innerHTML=indices.map(i=>'<div class="sheet-frame" data-index="'+i+'">'+page(i+1,state.pages[i])+'</div>').join('');
+    direct.mount(mode==='screen'&&!overview);
     $('print-format').textContent='@page{size:'+f.w+'mm '+f.h+'mm;margin:0}@media print{html,body,.workspace,.preview-area,.canvas-wrap,.document,.sheet-frame{width:'+f.w+'mm!important}.sheet{width:'+f.w+'mm!important;height:'+f.h+'mm!important}}';
     $('document-heading').textContent=state.name||'Untitled brand';
     doc.classList.toggle('canvas-editing',state.pages[current].type==='canvas'&&activePanel==='page-settings'&&mode==='screen'&&!overview);if(activePanel==='page-settings'&&mode==='screen')highlightLayer();
@@ -199,6 +200,9 @@
   }
   function initPageList(){
     galleryDirty=true;
+    const missing=A.restorePages(state.pages).length-state.pages.length;
+    $('restore-pages').hidden=!missing;
+    $('restore-pages').textContent='Restore '+missing+' missing page'+(missing===1?'':'s');
     $('quick-pages').replaceChildren();
     $('page-list').className='page-list';$('page-list').replaceChildren();
     state.pages.forEach((p,i)=>{const button=document.createElement('button');button.type='button';button.className='page-button';button.draggable=true;button.innerHTML='<span class="page-number">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(p.label)+'</span>';button.title=p.label+(p.chapter?' · '+p.chapter:'');button.addEventListener('click',()=>navigate(i));button.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';});button.addEventListener('dragover',e=>{e.preventDefault();button.classList.add('drop-target');});button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));button.addEventListener('drop',e=>{e.preventDefault();button.classList.remove('drop-target');const from=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(from)&&from>=0&&from<state.pages.length)movePage(from,i);});$('page-list').append(button);});
@@ -287,7 +291,7 @@
       if(file.size>A.limits.project)throw new Error('Project file is too large.');
       const data=A.normalize(JSON.parse(await file.text()));
       // Ensure imported logo assets actually decode before replacing the workspace.
-      for(const asset of [...['primaryLogo','reverseLogo','markLogo','monoLogo'].map(k=>data[k]),...data.pages.flatMap(p=>[p.image1,p.image2,p.image3])].filter(Boolean)){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Imported artwork could not be rendered.'));image.src=asset.data;});}
+      for(const asset of [...['primaryLogo','reverseLogo','markLogo','monoLogo'].map(k=>data[k]),...data.pages.flatMap(p=>[p.image1,p.image2,p.image3,...Object.values(p.edits).map(v=>v.asset)])].filter(Boolean)){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Imported artwork could not be rendered.'));image.src=asset.data;});}
       state=data;if(simple)step=0;current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();await fontReady;
       if(simple)showStep(0,false);
       if(!(state.headingFile&&!fontLoadResult.heading||state.bodyFile&&!fontLoadResult.body))status('BrandKit project restored.');
@@ -385,14 +389,6 @@
       l[k]=v;if(k==='hex')l.color='custom';l.x=Math.max(0,Math.min(100-l.w,l.x));l.y=Math.max(0,Math.min(100-l.h,l.y));syncLayer();render();edit();
     }));
     $('reset-layer').onclick=()=>{flush();state.pages[current].layers[selectedLayer]=A.layersFresh()[selectedLayer];syncLayer();render();record();};
-    const doc=$('document');
-    doc.addEventListener('pointerdown',e=>{
-      const layer=e.target.closest('.canvas-layer');if(!layer||overview||activePanel!=='page-settings'||state.pages[current].type!=='canvas'||e.button!==0)return;
-      e.preventDefault();flush();selectedLayer=layer.dataset.layerName;const l=state.pages[current].layers[selectedLayer],r=layer.closest('.free-canvas').getBoundingClientRect();dragLayer={pointer:e.pointerId,startX:e.clientX,startY:e.clientY,x:l.x,y:l.y,w:r.width,h:r.height,el:layer,l,moved:false};doc.setPointerCapture(e.pointerId);syncLayer();
-    });
-    doc.addEventListener('pointermove',e=>{const d=dragLayer;if(!d||e.pointerId!==d.pointer)return;let dx=(e.clientX-d.startX)/d.w*100,dy=(e.clientY-d.startY)/d.h*100;if(Math.abs(dx)+Math.abs(dy)>.3)d.moved=true;if(!d.moved)return;d.l.x=Math.round(Math.max(0,Math.min(100-d.l.w,d.x+dx))*10)/10;d.l.y=Math.round(Math.max(0,Math.min(100-d.l.h,d.y+dy))*10)/10;d.el.style.left=d.l.x+'%';d.el.style.top=d.l.y+'%';syncLayer();});
-    const stop=e=>{const d=dragLayer;if(!d||e.pointerId!==d.pointer)return;dragLayer=null;if(doc.hasPointerCapture(e.pointerId))doc.releasePointerCapture(e.pointerId);if(d.moved){record();render();status('Layer positioned.');}};
-    doc.addEventListener('pointerup',stop);doc.addEventListener('pointercancel',stop);
   }
   function openLibrary(mock){
     const lib=$('template-library');
@@ -464,6 +460,7 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const focusView=$('focus-view');
   focusView.onclick=()=>{
+    direct.close();
     const on=document.body.classList.toggle('focused');
     focusView.setAttribute('aria-pressed',String(on));
     focusView.textContent=on?'Exit focus':'Focus';
@@ -515,7 +512,7 @@
     $('quick-next').hidden=step===2;
     $('quick-next').textContent=step===0?'Choose mockups →':'Review & download →';
     $('quick-status').textContent='';
-    if(step===1)galleryDirty=true;
+    if(step===1){galleryDirty=true;if(focus&&!isMock(spec().type)){const i=state.pages.findIndex(p=>isMock(p.type));if(i>=0)navigate(i);}}
     if(step===0&&focus){const i=state.pages.findIndex(p=>p.type==='cover');if(i>=0)navigate(i);}
     syncGuide();
     if(focus){
@@ -525,7 +522,7 @@
   }
   function setMode(enabled){
     if(document.body.classList.contains('focused'))focusView.click();
-    flush();simple=enabled;overview=false;
+    direct.close();flush();simple=enabled;overview=false;
     document.body.classList.toggle('simple',simple);
     $('mode-toggle').textContent=simple?'Advanced editor':'Simple mode';
     $('import').textContent=simple?'Open project':'Import project';
@@ -578,7 +575,7 @@
     if(index>=0){
       if(state.pages.length<=1)return;
       const page=state.pages[index];
-      if(JSON.stringify(page)!==JSON.stringify(A.newPage(type,'Applications'))&&!confirm('Remove “'+page.label+'” from your book? You can undo this.'))return;
+      if(!confirm('Remove “'+page.label+'” from your book? You can undo this.'))return;
       flush();state.pages.splice(index,1);
       current=Math.max(0,current-(index<=current?1:0));
     }else{
@@ -615,10 +612,19 @@
   stepButtons.forEach((btn,i)=>btn.onclick=()=>goToStep(i));
   $('quick-next').onclick=()=>goToStep(step+1);
   $('quick-back').onclick=()=>goToStep(step-1);
+  $('restore-pages').onclick=()=>{
+    flush();
+    const page=spec();
+    state.pages=A.restorePages(state.pages);
+    current=state.pages.indexOf(page);
+    changePageList();status('Missing templates restored. Your pages are intact.');
+  };
   $('quick-save').onclick=save;
   $('quick-web').onclick=()=>{$('print-range').value='all';exportHtml();};
   $('quick-pdf').onclick=()=>{$('print-range').value='all';printProject();};
 
+  const direct=BrandKitLayers({$,page:spec,at:i=>state.pages[i],render,flush,record,edit,undo,redo,assetFromFile,
+    refresh:()=>{galleryDirty=true;checkOverflow();}});
   initColorFields();initPageList();syncForm();render();record();
   setMode(simple);
   if(location.hash==='#mockups')openLibrary(true);
