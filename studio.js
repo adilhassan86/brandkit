@@ -76,6 +76,13 @@ function normalize(raw){
   for(const k of assetKeys)if(raw[k]){s[k]=B.validateAsset(raw[k],'logo');if(!s[k])throw Error('Invalid logo variant.');}
   return s;
 }
+function guidedBook(){
+  const s=fresh();
+  for(const key of Object.keys(B.fields))if(!['primaryFont','secondaryFont'].includes(key))s[key]='';
+  s.colorNames=['Main','Accent','Ink','Paper','Highlight'];
+  s.pages=['cover','palette','type'].map(t=>newPage(t,''));
+  return s;
+}
 function book(kind){
   const s=fresh();
   if(kind==='blank')s.pages=[newPage('canvas','About')];
@@ -100,5 +107,5 @@ function cmyk(h){const v=B.rgb(h).map(x=>x/255),k=1-Math.max(...v);return k>=.99
 function colorList(s){return [...s.colors.map((hex,i)=>({name:s.colorNames[i]||B.roles[i],role:B.roles[i],hex})),...s.extras.map(c=>({...c,role:'Extended'}))];}
 function paletteCss(s){const used=new Set();return ':root {\n'+colorList(s).map((c,i)=>{let n=B.slug(c.name),base=n,j=2;while(used.has(n))n=base+'-'+j++;used.add(n);return '  --'+n+': '+c.hex+';';}).join('\n')+'\n}\n';}
 function paletteGpl(s){return 'GIMP Palette\nName: '+String(s.name).replace(/[\r\n]/g,' ')+'\nColumns: 5\n#\n'+colorList(s).map(c=>B.rgb(c.hex).join('\t')+'\t'+String(c.name).replace(/[\r\n]/g,' ')).join('\n')+'\n';}
-g.BrandKitStudio=Object.freeze({mockups,templates,formats,settings,limits,layerLabels,layersFresh,normalizeLayers,newPage,normalizePage,normalize,fresh,book,cmyk,colorList,paletteCss,paletteGpl});
+g.BrandKitStudio=Object.freeze({mockups,templates,formats,settings,limits,layerLabels,layersFresh,normalizeLayers,newPage,normalizePage,normalize,fresh,guidedBook,book,cmyk,colorList,paletteCss,paletteGpl});
 })(globalThis);

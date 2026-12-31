@@ -1,13 +1,14 @@
 (function () {
   'use strict';
   const $=id=>document.getElementById(id), B=BrandKit, A=BrandKitStudio, esc=B.escape;
-  let state=A.fresh(), current=0, overview=false, renderingPage=null, activePanel='identity', selectedLayer='headline', dragLayer=null, fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
+  let simple=!['#advanced','#mockups'].includes(location.hash),step=0;
+  let state=simple?A.guidedBook():A.fresh(), current=0, overview=false, renderingPage=null, activePanel='identity', selectedLayer='headline', dragLayer=null, fontRevision=0, fontFaces=[], fontReady=Promise.resolve(), fontLoadResult={heading:false,body:false};
   const text=(key,fallback='')=>esc(state[key]||fallback);
   const spec=()=>renderingPage||state.pages[current], pageText=(key,fallback='')=>esc(spec()[key]||fallback);
   const pageCopy=(fallback='')=>pageText('body',fallback);
   const pageHeading=(fallback='')=>pageText('heading',fallback);
-  const brand=()=>text('name','Untitled brand');
-  function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
+  const brand=()=>text('name','Your brand');
+  function status(message,error=false){$('quick-status').textContent=message;$('quick-status').classList.toggle('error',error);$('status').textContent=message;$('status').classList.toggle('error',error);}
   const displayName='Druk Wide Medium';
   let drukAvailable=false;
   const effectiveHeading=()=>state.primaryFont===displayName&&!state.headingFile&&!drukAvailable?'Inter':state.primaryFont;
@@ -127,7 +128,7 @@
     if(t==='badge'){
       content='<div class="ap-id">'+mark+'<div class="ap-photo">'+(asset||initial)+'</div><b>'+person+'</b><small>'+pageText('printDetail',state.industry)+'</small><div class="ap-strip">'+brand()+'</div></div>';
     }else if(t==='wall'){
-      content='<div class="ap-poster">'+(asset||mark+'<b>'+pageText('printName',state.headline||state.tagline)+'</b><div class="ap-orbit"></div><small>'+details+'</small>')+'</div>';
+      content='<div class="ap-poster">'+(asset||mark+'<b>'+pageText('printName',state.headline||state.tagline||state.name)+'</b><div class="ap-orbit"></div><small>'+details+'</small>')+'</div>';
     }else if(t==='card'){
       content='<div class="ap-stationery">'+(asset||mark+'<div><b>'+person+'</b><small>'+details+'</small></div><i></i>')+'</div>';
     }else if(t==='phone'){
@@ -163,7 +164,7 @@
     $('document-heading').textContent=state.name||'Untitled brand';
     doc.classList.toggle('canvas-editing',state.pages[current].type==='canvas'&&activePanel==='page-settings'&&mode==='screen'&&!overview);if(activePanel==='page-settings'&&mode==='screen')highlightLayer();
     updatePage();updateAssetPreviews();
-    if(mode==='screen')requestAnimationFrame(checkOverflow);
+    if(mode==='screen'){if(simple)syncGuide();requestAnimationFrame(checkOverflow);}
   }
   function checkOverflow(){
     const sheet=$('document').querySelector('.sheet');if(!sheet||overview)return;
@@ -197,6 +198,8 @@
     }
   }
   function initPageList(){
+    galleryDirty=true;
+    $('quick-pages').replaceChildren();
     $('page-list').className='page-list';$('page-list').replaceChildren();
     state.pages.forEach((p,i)=>{const button=document.createElement('button');button.type='button';button.className='page-button';button.draggable=true;button.innerHTML='<span class="page-number">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(p.label)+'</span>';button.title=p.label+(p.chapter?' · '+p.chapter:'');button.addEventListener('click',()=>navigate(i));button.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';});button.addEventListener('dragover',e=>{e.preventDefault();button.classList.add('drop-target');});button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));button.addEventListener('drop',e=>{e.preventDefault();button.classList.remove('drop-target');const from=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(from)&&from>=0&&from<state.pages.length)movePage(from,i);});$('page-list').append(button);});
   }
@@ -285,7 +288,8 @@
       const data=A.normalize(JSON.parse(await file.text()));
       // Ensure imported logo assets actually decode before replacing the workspace.
       for(const asset of [...['primaryLogo','reverseLogo','markLogo','monoLogo'].map(k=>data[k]),...data.pages.flatMap(p=>[p.image1,p.image2,p.image3])].filter(Boolean)){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Imported artwork could not be rendered.'));image.src=asset.data;});}
-      state=data;current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();await fontReady;
+      state=data;if(simple)step=0;current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();await fontReady;
+      if(simple)showStep(0,false);
       if(!(state.headingFile&&!fontLoadResult.heading||state.bodyFile&&!fontLoadResult.body))status('BrandKit project restored.');
     }catch(e){status('Import failed: '+e.message,true);}
   }
@@ -494,7 +498,129 @@
   $('reset').addEventListener('click',()=>{if(!confirm('Reset this workspace to the sample brand? Save your project first if needed.'))return;flush();state=A.fresh();current=0;overview=false;syncForm();initPageList();render();record();fontReady=loadFonts();status('Sample brand restored.');});
   window.addEventListener('beforeprint',()=>{if(!$('document').classList.contains('printing'))render('all');});
   window.addEventListener('afterprint',()=>render());
+  // Both views edit the same project, page index and undo history.
+  const guideSteps=['brand','scenes','download'];
+  const fields={name:'easy-name',tagline:'easy-tagline'};
+  const guideColors=['easy-primary','easy-secondary'];
+  const stepButtons=[...$('steps').querySelectorAll('button')];
+  const sceneButtons=new Map();
+  let lastLogo, galleryDirty=true;
+  function showStep(index,focus=true){
+    step=index;
+    for(const [i,key] of guideSteps.entries()){
+      $('guide-'+key).hidden=i!==step;
+      stepButtons[i].setAttribute('aria-current',i===step?'step':'false');
+    }
+    $('quick-back').hidden=step===0;
+    $('quick-next').hidden=step===2;
+    $('quick-next').textContent=step===0?'Choose mockups →':'Review & download →';
+    $('quick-status').textContent='';
+    if(step===1)galleryDirty=true;
+    if(step===0&&focus){const i=state.pages.findIndex(p=>p.type==='cover');if(i>=0)navigate(i);}
+    syncGuide();
+    if(focus){
+      $('guide-'+guideSteps[step]).querySelector('h1').focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
+  }
+  function setMode(enabled){
+    if(document.body.classList.contains('focused'))focusView.click();
+    flush();simple=enabled;overview=false;
+    document.body.classList.toggle('simple',simple);
+    $('mode-toggle').textContent=simple?'Advanced editor':'Simple mode';
+    $('import').textContent=simple?'Open project':'Import project';
+    if(simple){setPanel('identity');showStep(state.name.trim()?step:0,false);}
+    else{setPanel(isMock(spec().type)?'page-settings':'identity');document.querySelector('.editor-scroll').scrollTop=0;}
+    syncForm();render();window.scrollTo(0,0);
+  }
+  function syncGuide(){
+    for(const [key,id] of Object.entries(fields))if($(id).value!==state[key])$(id).value=state[key];
+    guideColors.forEach((id,i)=>{if($(id).value.toUpperCase()!==state.colors[i])$(id).value=state.colors[i];});
+    const asset=state.primaryLogo;
+    if(lastLogo!==asset){
+      lastLogo=asset;
+      $('quick-clear').hidden=!asset;
+      $('quick-logo-title').textContent=asset?'Change logo':'Upload your logo';
+      $('quick-symbol').textContent=asset?'':'↑';
+      if(asset){const im=new Image();im.alt='';im.src=asset.data;$('quick-symbol').append(im);}
+    }
+    $('document-heading').textContent=overview?'All pages':spec().label;
+    $('quick-count').textContent=state.pages.length+(state.pages.length===1?' page':' pages')+' · Check the preview before downloading.';
+    if(!$('quick-pages').childElementCount){
+      state.pages.forEach((p,i)=>{
+        const btn=document.createElement('button');btn.textContent=p.label;
+        btn.onclick=()=>navigate(i);$('quick-pages').append(btn);
+      });
+    }
+    [...$('quick-pages').children].forEach((btn,i)=>{
+      btn.setAttribute('aria-current',!overview&&current===i?'page':'false');
+      if(i===current&&!overview){
+        const rail=$('quick-pages'),box=rail.getBoundingClientRect(),rect=btn.getBoundingClientRect();
+        if(rect.right>box.right||rect.left<box.left)rail.scrollLeft+=rect.left-box.left-12;
+      }
+    });
+    if(step!==1)return;
+    const holder=$('quick-scenes');
+    if(galleryDirty)holder.style.cssText=$('document').style.cssText;
+    for(const [t,btn] of sceneButtons){
+      const page=state.pages.find(p=>p.type===t);
+      btn.setAttribute('aria-pressed',String(!!page));
+      btn.disabled=page?state.pages.length===1:state.pages.length>=A.limits.pages;
+      if(galleryDirty){
+        try{renderingPage=page||A.newPage(t);btn.querySelector('.quick-shot').innerHTML=mockScene(renderingPage);}
+        finally{renderingPage=null;}
+      }
+    }
+    galleryDirty=false;
+  }
+  function toggleScene(type){
+    const index=state.pages.findIndex(p=>p.type===type);
+    if(index>=0){
+      if(state.pages.length<=1)return;
+      const page=state.pages[index];
+      if(JSON.stringify(page)!==JSON.stringify(A.newPage(type,'Applications'))&&!confirm('Remove “'+page.label+'” from your book? You can undo this.'))return;
+      flush();state.pages.splice(index,1);
+      current=Math.max(0,current-(index<=current?1:0));
+    }else{
+      if(state.pages.length>=A.limits.pages)return;
+      flush();state.pages.push(A.newPage(type,'Applications'));current=state.pages.length-1;
+    }
+    galleryDirty=true;changePageList();
+    $('quick-status').textContent=A.mockups[type]+(index>=0?' removed.':' added.');
+  }
+  for(const [type,name] of Object.entries(A.mockups)){
+    const button=document.createElement('button');
+    button.innerHTML='<span class="quick-shot" aria-hidden="true"></span><span>'+esc(name)+'</span>';
+    button.onclick=()=>toggleScene(type);sceneButtons.set(type,button);$('quick-scenes').append(button);
+  }
+  for(const [key,id] of Object.entries(fields)){
+    $(id).oninput=()=>{
+      $(key).value=$(id).value;$(key).dispatchEvent(new Event('input'));
+    };
+  }
+  guideColors.forEach((id,i)=>{
+    $(id).oninput=()=>{
+      const field=$('color-'+i);field.value=$(id).value;field.dispatchEvent(new Event('input'));
+    };
+  });
+  $('quick-upload').onclick=()=>$('primaryLogo').click();
+  $('quick-clear').onclick=()=>document.querySelector('[data-remove="primaryLogo"]').click();
+  $('mode-toggle').onclick=()=>setMode(!simple);
+  function goToStep(i){
+    if(i>0&&!state.name.trim()){
+      showStep(0);$('easy-name').focus();status('Enter your brand name to continue.',true);return;
+    }
+    showStep(i);
+  }
+  stepButtons.forEach((btn,i)=>btn.onclick=()=>goToStep(i));
+  $('quick-next').onclick=()=>goToStep(step+1);
+  $('quick-back').onclick=()=>goToStep(step-1);
+  $('quick-save').onclick=save;
+  $('quick-web').onclick=()=>{$('print-range').value='all';exportHtml();};
+  $('quick-pdf').onclick=()=>{$('print-range').value='all';printProject();};
+
   initColorFields();initPageList();syncForm();render();record();
+  setMode(simple);
   if(location.hash==='#mockups')openLibrary(true);
   document.fonts.load('700 24px "Druk Wide Medium"').then(faces=>{
     if(faces.length){drukAvailable=true;render();}

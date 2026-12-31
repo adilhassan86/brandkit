@@ -5,6 +5,8 @@ function expect(v,msg='Assertion failed'){if(!v)throw new Error(msg);}
 function throws(f){let failed=false;try{f();}catch{failed=true;}expect(failed);}
 const svg={name:'test.svg',data:'data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')};
 const tests=[
+['Guided books start with three pages and no sample copy',()=>{const s=A.guidedBook();expect(s.pages.map(p=>p.type).join(',')==='cover,palette,type'&&!s.name&&!s.tagline&&!s.contact&&!s.designer);}],
+['Guided books and selected mockups survive import',()=>{const s=A.guidedBook();s.name='Studio';s.colors[0]='#E44310';s.pages.push(A.newPage('hoodie','Applications'));const n=A.normalize(s);expect(n.name===s.name&&n.pages[3].type==='hoodie'&&n.colors[0]===s.colors[0]);}],
 ['Mockup presentation has eight distinct applications',()=>{const s=A.book('mockups');expect(s.pages.length===8&&new Set(s.pages.map(p=>p.type)).size===8);}],
 ['Every mockup retains artwork and placement',()=>{for(const type of Object.keys(A.mockups)){const p=A.normalizePage({...A.newPage(type),printName:'Mia',image1:svg,printX:-5,printSize:90,printTone:'secondary'});expect(p.image1.data===svg.data&&p.printX===-5&&p.printName==='Mia'&&p.printSize===90&&p.printTone==='secondary');}}],
 ['Mockup colors and offsets are bounded',()=>{const p=A.normalizePage({type:'tee',printTone:'url()',printX:99,printSize:0});expect(p.printTone==='auto'&&p.printX===15&&p.printSize===30);}],

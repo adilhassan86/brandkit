@@ -4,6 +4,14 @@
 
 BrandKit is a free, open-source brand-book editor for designers and small teams. Create real visual identity manuals directly in a browser, without an account or a server upload.
 
+## Quick start
+
+1. Enter your brand name. Add a logo, tagline or colors if you have them.
+2. Select mockup photos to include in the book. Select again to remove a scene. You can skip this step.
+3. Review each page, then choose Save as PDF, Download web page or Save editable project. Reopen the editable file using Open project.
+
+Switch between Simple mode and Advanced editor at any time to keep editing the same book. Use Advanced editor for custom layouts, font files, custom mockup artwork and page management. The editor works in memory, so save a project before closing the tab.
+
 ## Studio v2
 
 - Create a blank document, an 8-page essentials kit, an 8-page mockup presentation, or a 32-page complete book. Add up to 64 pages from 32 templates, including chapter dividers, logo construction, clear space, logo variations, separate type specimens, typography hierarchy, color pairings, image galleries, campaign posters, custom editorial, a layer-based free-position canvas and closing pages.
